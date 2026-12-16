@@ -1,0 +1,2063 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Словарик — заучивание словарных слов</title>
+<meta name="description" content="Тренажёр словарных слов русского языка: свои карточки, выбор трудных букв, режим «Вставь буквы», статистика.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f3ec; --surface:#fffdf8; --surface-2:#f0ece2; --border:#e2dccd; --border-strong:#cfc7b4;
+  --text:#1f2433; --muted:#6b6b72; --faint:#9a978f;
+  --primary:#3446d4; --primary-ink:#fff; --primary-soft:#e6e9fb;
+  --hl:#f2572b; --hl-ink:#fff; --hl-soft:#fde5db;
+  --ok:#22915a; --ok-soft:#dcf2e5; --err:#d23f3a; --err-soft:#fbe1df;
+  --radius:14px; --radius-lg:22px;
+  --shadow:0 1px 2px rgba(31,36,51,.06),0 8px 24px rgba(31,36,51,.06);
+  --font:'Manrope',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --word:'Literata',Georgia,'Times New Roman',serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#15171d; --surface:#1d2029; --surface-2:#252935; --border:#2f3442; --border-strong:#3d4354;
+    --text:#ecebe6; --muted:#a3a3a8; --faint:#777a83;
+    --primary:#7d8cff; --primary-ink:#11131a; --primary-soft:#262c4d;
+    --hl:#ff7a4d; --hl-ink:#1a0f0a; --hl-soft:#3d2620;
+    --ok:#4cc488; --ok-soft:#1c3529; --err:#ff6b63; --err-soft:#3d2120;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.5;min-height:100dvh}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Header */
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+.bar{max-width:880px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:16px;justify-content:space-between}
+.brand{display:flex;align-items:baseline;gap:8px;font-weight:800;font-size:1.15rem;letter-spacing:-.01em}
+.brand b{font-family:var(--word);font-weight:700;font-size:1.3rem}
+.brand b span{color:var(--hl)}
+.tabs{display:flex;background:var(--surface-2);border-radius:999px;padding:4px;gap:2px}
+.tab{border:0;background:transparent;padding:8px 16px;border-radius:999px;font-weight:700;font-size:.95rem;color:var(--muted)}
+.tab[aria-selected="true"]{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+main{max-width:880px;margin:0 auto;padding:24px 20px 80px}
+.view[hidden]{display:none}
+
+/* Generic */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:24px;box-shadow:var(--shadow)}
+.panel+.panel{margin-top:20px}
+h2{font-size:1.25rem;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 18px;font-size:.95rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:12px;border:1px solid var(--border-strong);background:var(--surface);font-weight:700;font-size:.95rem;transition:background .15s,border-color .15s,transform .05s}
+.btn:hover{background:var(--surface-2)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover{background:var(--surface-2)}
+.btn.danger{color:var(--err)}
+.btn.big{min-height:56px;padding:14px 28px;font-size:1.05rem;border-radius:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn svg{width:18px;height:18px;flex:none}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+label.field{display:block;font-weight:700;font-size:.9rem;margin:16px 0 6px}
+label.field small{font-weight:500;color:var(--muted)}
+.input{width:100%;min-height:48px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--border-strong);background:var(--bg);font-size:1rem}
+.input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+.input.word-input{font-family:var(--word);font-size:1.6rem;min-height:60px;letter-spacing:.02em}
+textarea.input{min-height:220px;resize:vertical;font-family:var(--word);font-size:1.1rem;line-height:1.6}
+.msg{min-height:1.4em;font-size:.9rem;font-weight:600;margin-top:10px}
+.msg.err{color:var(--err)} .msg.ok{color:var(--ok)}
+
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px}
+.stat .k{font-size:.8rem;color:var(--muted);font-weight:600}
+.stat .v{font-size:1.5rem;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.stat .v small{font-size:.9rem;color:var(--muted);font-weight:600}
+.toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.switch{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:.95rem;cursor:pointer;user-select:none;min-height:44px}
+.switch input{appearance:none;width:44px;height:26px;border-radius:999px;background:var(--border-strong);position:relative;margin:0;cursor:pointer;transition:background .15s;flex:none}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch input:checked{background:var(--hl)}
+.switch input:checked::after{transform:translateX(18px)}
+.progress{height:6px;background:var(--surface-2);border-radius:999px;overflow:hidden;margin-bottom:16px}
+.progress i{display:block;height:100%;background:var(--primary);width:0;transition:width .3s}
+
+/* Train card */
+.card{background:var(--surface);border:2px solid var(--border);border-radius:28px;box-shadow:var(--shadow);padding:28px 24px 24px;min-height:360px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transition:border-color .2s,background .2s}
+.card.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok-soft) 60%,var(--surface))}
+.card.bad{border-color:var(--err)}
+.card.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.card-top{width:100%;display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:.85rem;font-weight:700;margin-bottom:8px}
+.word-line{width:100%;display:flex;flex-wrap:nowrap;justify-content:center;align-items:center;gap:.06em;font-family:var(--word);font-weight:700;font-size:56px;line-height:1.2;padding:24px 6px 12px;white-space:nowrap;overflow:hidden}
+.word-line .ch{display:inline-block}
+.word-line .sp{display:inline-block;width:.35em}
+.slot{width:max(48px,.95em);height:max(60px,1.4em);border:2.5px solid var(--border-strong);border-bottom-width:4px;border-radius:12px;background:var(--bg);text-align:center;font-family:var(--word);font-weight:700;font-size:max(30px,.9em);padding:0;margin:0 .04em;caret-color:var(--hl);color:var(--hl);text-transform:lowercase;transition:border-color .15s,background .15s}
+.slot:focus{outline:none;border-color:var(--hl);background:var(--hl-soft)}
+.card.ok .slot{border-color:var(--ok);color:var(--ok);background:var(--ok-soft)}
+.slot.wrong{border-color:var(--err)!important;color:var(--err)!important;background:var(--err-soft)!important;text-decoration:line-through}
+.slot.right{border-color:var(--ok)!important;color:var(--ok)!important;background:var(--ok-soft)!important}
+.word-line.done .ch{color:inherit}
+.card.ok .word-line{color:var(--ok)}
+.answer{margin-top:6px;font-size:1rem;color:var(--muted)}
+.answer .wd{font-family:var(--word);font-weight:700;font-size:2rem;color:var(--text);letter-spacing:.02em;display:block;margin-top:2px;word-break:break-word}
+.answer .wd mark,.wd-hl mark,.share-preview mark{background:var(--hl);color:var(--hl-ink);border-radius:6px;padding:0 .08em}
+.hint-box{margin-top:12px;background:var(--surface-2);padding:10px 16px;border-radius:12px;font-size:.95rem;max-width:520px}
+.card-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:22px}
+.kbd-tip{margin-top:14px;font-size:.8rem;color:var(--faint)}
+.empty{padding:20px;max-width:440px}
+.empty h3{font-size:1.3rem;margin:0 0 6px}
+.empty p{color:var(--muted);margin:0 0 18px}
+
+/* Режимы и диктант */
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--surface-2);border-radius:999px;padding:4px;gap:2px}
+.seg button{border:0;background:transparent;padding:8px 16px;border-radius:999px;font-weight:700;font-size:.95rem;color:var(--muted);min-height:40px}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.seg.accent button{padding:10px 20px;min-height:44px}
+.seg.accent button[aria-pressed="true"]{background:var(--primary);color:var(--primary-ink)}
+.modebar{display:flex;justify-content:center;margin-bottom:14px}
+.dictbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.dictbar .rate{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dictbar .lbl{font-size:.85rem;font-weight:700;color:var(--muted)}
+.dict-input{width:100%;max-width:520px;min-height:68px;border:2.5px solid var(--border-strong);border-bottom-width:4px;border-radius:14px;background:var(--bg);text-align:center;font-family:var(--word);font-weight:700;font-size:2rem;padding:8px 14px;letter-spacing:.02em;caret-color:var(--hl);text-transform:lowercase;transition:border-color .15s,background .15s}
+.dict-input::placeholder{color:var(--faint);font-family:var(--font);font-weight:500;font-size:1rem;letter-spacing:0;text-transform:none}
+.dict-input:focus{outline:none;border-color:var(--hl);background:var(--hl-soft)}
+.card.bad .dict-input{border-color:var(--err)}
+.card.ok .dict-input{border-color:var(--ok);color:var(--ok);background:var(--ok-soft)}
+.dict-status{margin:10px 0 14px;font-weight:700;color:var(--muted);min-height:1.5em}
+.speak-btn{width:88px;height:88px;border-radius:50%;border:0;background:var(--primary-soft);color:var(--primary);display:inline-flex;align-items:center;justify-content:center;margin-top:6px;transition:transform .15s,filter .15s}
+.speak-btn:hover{filter:brightness(1.06)}
+.speak-btn svg{width:40px;height:40px}
+.speaking .speak-btn,.speaking .ring.say1 .ring-c svg,.speaking .ring.say2 .ring-c svg{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+.big-ico{width:72px;height:72px;border-radius:50%;background:var(--primary-soft);color:var(--primary);display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px}
+.big-ico svg{width:34px;height:34px}
+.resume-box{background:var(--surface-2);border-radius:12px;padding:12px 16px;margin:0 0 18px;font-size:.95rem}
+.fix-msg{margin-top:12px;font-weight:700;color:var(--err);max-width:520px}
+.answer .wd mark.bad,.res mark.bad{background:var(--err);color:var(--surface);border-radius:6px;padding:0 .08em;text-decoration:none}
+.answer .wd mark.gap,.res mark.gap{background:var(--err-soft);color:var(--err);border-radius:6px;padding:0 .12em;margin:0 .04em}
+.answer .none,.res .none{font-family:var(--font);font-weight:600;font-size:.95rem;color:var(--muted);letter-spacing:0}
+.exam-setup{max-width:520px}
+.setup-label{font-weight:800;margin:4px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{min-height:48px;min-width:60px;padding:8px 16px;border-radius:12px;border:2px solid var(--border-strong);background:var(--surface);font-weight:800;font-size:1.05rem;transition:background .12s,border-color .12s}
+.chip:hover{border-color:var(--primary)}
+.chip[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
+.custom-row{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:12px;font-weight:700;font-size:.9rem}
+.custom-row .input{width:110px;text-align:center;font-weight:800;font-size:1.1rem}
+.setup-note{margin:14px 0 18px;font-size:.9rem;color:var(--muted);min-height:1.4em}
+.setup-note.warn{color:var(--err);font-weight:700}
+.exam-setup .banner{text-align:left}
+.ring{position:relative;width:132px;height:132px;margin:6px auto 0}
+.ring>svg{width:100%;height:100%;display:block}
+.ring circle{fill:none;stroke-width:8}
+.ring .trk{stroke:var(--surface-2)}
+.ring .arc{stroke:var(--primary);stroke-linecap:round;transition:stroke-dashoffset .1s linear,stroke .2s}
+.ring.pause .arc{stroke:var(--border-strong)}
+.ring.hurry .arc{stroke:var(--err)}
+.ring-c{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:2.8rem;font-variant-numeric:tabular-nums;line-height:1}
+.ring-c svg{width:46px;height:46px;color:var(--primary)}
+.ring-c .dots{color:var(--muted)}
+.ring.hurry .ring-c{color:var(--err)}
+.results{width:100%;text-align:left}
+.grade{display:flex;align-items:center;gap:16px;justify-content:center;margin:4px 0 18px}
+.gnum{width:84px;height:84px;border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:3rem;font-weight:800;line-height:1;background:var(--ok-soft);color:var(--ok);flex:none}
+.grade.g4 .gnum{background:var(--primary-soft);color:var(--primary)}
+.grade.g3 .gnum{background:var(--hl-soft);color:var(--hl)}
+.grade.g2 .gnum{background:var(--err-soft);color:var(--err)}
+.gt{font-size:.85rem;font-weight:700;color:var(--muted)}
+.gp{font-size:1.25rem;font-weight:800;font-variant-numeric:tabular-nums}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:14px}
+table.res{width:100%;border-collapse:collapse}
+.res th{font-size:.8rem;text-align:left;color:var(--muted);padding:10px 12px;background:var(--surface-2);font-weight:700}
+.res td{padding:10px 12px;border-top:1px solid var(--border);font-family:var(--word);font-weight:700;font-size:1.2rem;letter-spacing:.02em;word-break:break-word;vertical-align:middle}
+.res td.n{font-family:var(--font);font-size:.85rem;color:var(--muted);width:44px;font-variant-numeric:tabular-nums;letter-spacing:0}
+.res tr.good td.yours{color:var(--ok)}
+.res tr.bad td{background:color-mix(in srgb,var(--err-soft) 45%,transparent)}
+.res td.right mark{background:var(--hl);color:var(--hl-ink);border-radius:6px;padding:0 .08em}
+
+/* Папки */
+select.input.select{color:var(--text);font-family:inherit;appearance:none;-webkit-appearance:none;padding-right:42px;cursor:pointer;font-weight:600;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8a90' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:18px}
+select.input option,select.input optgroup{background:var(--surface);color:var(--text)}
+.scopebar{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.scopebar label{font-weight:700;font-size:.9rem;color:var(--muted);flex:none}
+.scopebar .select{flex:1;min-width:0;max-width:440px;min-height:46px}
+.folderbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.folderbar .select{flex:1 1 240px;max-width:380px;min-height:44px}
+.badge.folder{background:var(--primary-soft);color:var(--primary)}
+.badge.sys{background:var(--surface-2);color:var(--muted)}
+.resume-box .btn{margin-top:8px}
+
+/* Последние 100 ответов */
+.recent-bar{display:flex;gap:1px;height:6px;margin-top:8px;border-radius:3px;overflow:hidden;background:var(--surface-2)}
+.recent-bar i{flex:1;min-width:0}
+.recent-bar i.r1{background:var(--ok)}
+.recent-bar i.r0{background:var(--err)}
+
+/* Поделиться папкой */
+.share-qr{display:flex;justify-content:center;align-items:center;margin:14px auto 6px;padding:14px;background:#fff;border-radius:14px;width:min(100%,300px);aspect-ratio:1/1}
+.share-qr img,.share-qr canvas{width:100%!important;height:auto!important;display:block;image-rendering:pixelated}
+.share-qr.fail{background:var(--surface-2);color:var(--muted);text-align:center;font-size:.92rem;padding:18px;aspect-ratio:auto;min-height:120px}
+.share-link{display:flex;gap:8px;margin-top:10px}
+.share-link .input{font-family:var(--mono,ui-monospace,monospace);font-size:.85rem;min-height:46px}
+.share-link .btn{flex:none}
+.note{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:.9rem;line-height:1.45;background:var(--surface-2);color:var(--muted)}
+.note.warn{background:color-mix(in srgb,var(--hl) 16%,transparent);color:var(--text)}
+.share-preview{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 4px;font-family:var(--word);font-size:1.15rem;max-height:180px;overflow:auto}
+
+/* Constructor */
+.tiles{display:flex;flex-wrap:wrap;gap:8px;min-height:64px;align-items:center;padding:12px;border-radius:14px;background:var(--surface-2);border:1.5px dashed var(--border-strong)}
+.tiles .placeholder{color:var(--faint);font-size:.95rem;padding:0 4px}
+.tile{width:52px;height:60px;border-radius:12px;border:2px solid var(--border-strong);background:var(--surface);font-family:var(--word);font-weight:700;font-size:1.7rem;line-height:1;display:inline-flex;align-items:center;justify-content:center;transition:background .12s,border-color .12s,transform .08s;user-select:none}
+.tile:hover{border-color:var(--hl)}
+.tile[aria-pressed="true"]{background:var(--hl);border-color:var(--hl);color:var(--hl-ink);transform:translateY(-2px);box-shadow:0 4px 0 color-mix(in srgb,var(--hl) 55%,#000)}
+.tile.nonletter{border-style:dashed;background:transparent;color:var(--muted);cursor:default;width:30px}
+.preview{margin-top:12px;font-size:.95rem;color:var(--muted)}
+.preview .pv{font-family:var(--word);font-weight:700;font-size:1.4rem;color:var(--text);letter-spacing:.12em}
+.preview .pv u{color:var(--hl);text-decoration:none}
+
+/* Word list */
+.list-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.list-head .input{max-width:260px;min-height:44px}
+.words{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.wi{display:flex;align-items:center;gap:12px;padding:10px 10px 10px 16px;border:1px solid var(--border);border-radius:14px;background:var(--bg)}
+.wi.editing{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+.wi .main{flex:1;min-width:0}
+.wi .wd-hl{font-family:var(--word);font-weight:700;font-size:1.3rem;letter-spacing:.02em;word-break:break-word}
+.wi .meta{font-size:.82rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 12px}
+.badge{display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:.75rem;padding:2px 8px;border-radius:999px}
+.badge.learned{background:var(--ok-soft);color:var(--ok)}
+.badge.errors{background:var(--err-soft);color:var(--err)}
+.icon-btn{width:44px;height:44px;border-radius:10px;border:0;background:transparent;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);flex:none}
+.icon-btn:hover{background:var(--surface-2);color:var(--text)}
+.icon-btn.del:hover{color:var(--err);background:var(--err-soft)}
+.icon-btn svg{width:20px;height:20px}
+.data-actions{display:flex;flex-wrap:wrap;gap:10px}
+
+/* Dialog */
+dialog{border:0;border-radius:var(--radius-lg);padding:0;background:var(--surface);color:var(--text);width:min(600px,calc(100vw - 24px));box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(15,17,25,.45)}
+.dlg{padding:24px}
+.dlg h3{margin:0 0 6px;font-size:1.2rem}
+.dlg p{margin:0 0 12px;color:var(--muted)}
+.dlg .acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:20px}
+.example{background:var(--surface-2);border-radius:10px;padding:8px 12px;font-family:var(--word);font-size:.95rem;color:var(--text)}
+
+/* Toast */
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;background:var(--text);color:var(--bg);padding:12px 16px;border-radius:12px;font-weight:600;font-size:.95rem;display:flex;gap:14px;align-items:center;transition:opacity .2s,transform .2s;z-index:50;max-width:calc(100vw - 24px)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+.toast button{background:transparent;border:0;color:var(--hl);font-weight:800;padding:4px}
+.banner{background:var(--hl-soft);color:var(--text);border-radius:12px;padding:10px 14px;font-size:.9rem;margin-bottom:16px}
+
+@media (max-width:640px){
+  .bar{padding:10px 14px;flex-wrap:wrap}
+  main{padding:16px 12px 80px}
+  .panel{padding:18px}
+  .stats{gap:8px;grid-template-columns:repeat(2,1fr)}
+  .stat{padding:10px 12px}
+  .stat .v{font-size:1.25rem}
+  .card{padding:20px 14px;min-height:320px;border-radius:22px}
+  .tab{padding:8px 12px}
+  .tile{width:46px;height:54px;font-size:1.5rem}
+  .list-head .input{max-width:none}
+  .folderbar .select{flex-basis:100%;max-width:none}
+  .folderbar .btn{flex:1 1 auto;padding:10px 12px}
+  .share-link{flex-direction:column}
+  .scopebar .select{max-width:none}
+  .answer .wd{font-size:1.6rem}
+  .modebar .seg{width:100%}
+  .modebar .seg button{flex:1;padding:10px 8px}
+  .dictbar{flex-direction:column;align-items:stretch}
+  .dictbar .seg{width:100%}
+  .dictbar .seg button{flex:1;padding:8px 6px;font-size:.9rem}
+  .dictbar .rate .seg{width:auto;flex:1}
+  .dict-input{font-size:1.6rem;min-height:62px}
+  .res td{font-size:1.05rem;padding:9px 8px}
+  .res th{padding:9px 8px}
+  .res td.n{width:30px}
+  .gnum{width:70px;height:70px;font-size:2.5rem}
+  .wi .wd-hl{font-size:1.15rem}
+  .slot{width:max(42px,.95em);height:max(54px,1.4em)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand"><b>Слов<span>а</span>рик</b></div>
+    <nav class="tabs" role="tablist" aria-label="Разделы">
+      <button class="tab" role="tab" id="tab-train" aria-selected="true" aria-controls="view-train">Тренировка</button>
+      <button class="tab" role="tab" id="tab-words" aria-selected="false" aria-controls="view-words">Мои слова</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div id="baseBanner" class="banner" hidden>Не найден файл words-base.js со школьной базой. Положите его в ту же папку, что и index.html, и обновите страницу. Личные слова работают и без него.</div>
+  <div id="storageBanner" class="banner" hidden>Хранилище браузера недоступно — данные сохранятся только до закрытия страницы. Используйте «Экспорт в JSON», чтобы не потерять словарь.</div>
+
+  <!-- TRAIN -->
+  <section class="view" id="view-train" role="tabpanel" aria-labelledby="tab-train">
+    <div class="scopebar">
+      <label for="trainFolder">Папка</label>
+      <select class="input select" id="trainFolder"></select>
+    </div>
+    <div class="stats" aria-live="polite">
+      <div class="stat"><div class="k">Изучено слов</div><div class="v" id="stLearned">0</div></div>
+      <div class="stat"><div class="k">Верных ответов</div><div class="v" id="stPercent">—</div></div>
+      <div class="stat"><div class="k">Слов с ошибками</div><div class="v" id="stErrors">0</div></div>
+      <div class="stat" title="Доля верных среди последних 100 ответов во всех режимах и папках"><div class="k">Последние 100</div><div class="v" id="stRecent">—</div><div class="recent-bar" id="stRecentBar" aria-hidden="true"></div></div>
+    </div>
+    <div class="modebar">
+      <div class="seg accent" id="modeSeg" role="group" aria-label="Режим тренировки">
+        <button type="button" data-mode="fill" aria-pressed="true">Вставка букв</button>
+        <button type="button" data-mode="dict" aria-pressed="false">Реальный диктант</button>
+      </div>
+    </div>
+    <div class="dictbar" id="dictBar" hidden>
+      <div class="seg" id="subSeg" role="group" aria-label="Вид диктанта">
+        <button type="button" data-sub="ear" aria-pressed="true">Тренировка на слух</button>
+        <button type="button" data-sub="exam" aria-pressed="false">Экзамен на время</button>
+      </div>
+      <div class="rate">
+        <span class="lbl" id="rateLbl">Скорость</span>
+        <div class="seg" id="rateSeg" role="group" aria-labelledby="rateLbl">
+          <button type="button" data-rate="slow" aria-pressed="false">Медленно</button>
+          <button type="button" data-rate="std" aria-pressed="true">Стандарт</button>
+          <button type="button" data-rate="fast" aria-pressed="false">Быстро</button>
+        </div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <label class="switch"><input type="checkbox" id="onlyErrors"> Учить только слова с ошибками</label>
+      <button class="btn ghost" id="restartBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        Начать заново
+      </button>
+    </div>
+    <div class="progress" aria-hidden="true"><i id="progressFill"></i></div>
+    <div class="card" id="card"></div>
+  </section>
+
+  <!-- WORDS -->
+  <section class="view" id="view-words" role="tabpanel" aria-labelledby="tab-words" hidden>
+    <div class="panel">
+      <h2 id="ctorTitle">Новое слово</h2>
+      <p class="sub">Введите слово и нажмите на трудные буквы — в тренировке они станут пропусками.</p>
+      <label class="field" for="wordInput">Слово</label>
+      <input class="input word-input" id="wordInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="например, винегрет" maxlength="40">
+      <label class="field">Трудные буквы <small>— нажмите, чтобы выбрать</small></label>
+      <div class="tiles" id="tiles"><span class="placeholder">Здесь появятся буквы слова</span></div>
+      <div class="preview" id="preview"></div>
+      <label class="field" for="hintInput">Подсказка <small>(необязательно) — проверочное слово или ассоциация</small></label>
+      <input class="input" id="hintInput" type="text" autocomplete="off" placeholder="например, от франц. vinaigre — уксус" maxlength="160">
+      <label class="field" for="wordFolder">Папка</label>
+      <select class="input select" id="wordFolder"></select>
+      <div class="row" style="margin-top:18px">
+        <button class="btn primary big" id="saveBtn" type="button">Сохранить слово</button>
+        <button class="btn big" id="cancelEditBtn" type="button" hidden>Отмена</button>
+        <button class="btn big" id="bulkBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+          Импорт списком
+        </button>
+      </div>
+      <div class="msg" id="ctorMsg" role="status"></div>
+    </div>
+
+    <div class="panel">
+      <div class="list-head">
+        <div><h2>Словарь</h2><div class="sub" style="margin:0" id="countLabel"></div></div>
+        <input class="input" id="search" type="search" placeholder="Поиск слова" autocomplete="off">
+      </div>
+      <div class="folderbar">
+        <label class="sr" for="listFolder">Папка</label>
+        <select class="input select" id="listFolder"></select>
+        <button class="btn" id="newFolderBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></svg>
+          Новая папка
+        </button>
+        <button class="btn" id="shareFolderBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
+          Поделиться
+        </button>
+        <button class="btn" id="renameFolderBtn" type="button" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          Переименовать
+        </button>
+        <button class="btn danger" id="deleteFolderBtn" type="button" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+          Удалить папку
+        </button>
+      </div>
+      <ul class="words" id="wordList"></ul>
+    </div>
+
+    <div class="panel">
+      <h2>Резервная копия</h2>
+      <p class="sub">Сохраните словарь со всеми папками в файл, чтобы перенести его на другое устройство или не потерять. «Вернуть стартовый набор» восстанавливает только школьные папки — личные не меняются.</p>
+      <div class="data-actions">
+        <button class="btn" id="exportBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+          Экспорт в JSON
+        </button>
+        <button class="btn" id="importJsonBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M5 21h14"/></svg>
+          Импорт из JSON
+        </button>
+        <button class="btn ghost danger" id="resetStatsBtn" type="button">Сбросить статистику</button>
+        <button class="btn ghost danger" id="resetAllBtn" type="button">Вернуть стартовый набор</button>
+      </div>
+      <input type="file" id="fileInput" accept=".json,application/json" hidden>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+<div class="toast" id="toast" role="status"><span id="toastText"></span><button id="toastAction" type="button" hidden></button></div>
+
+<script src="words-base.js"></script>
+<script>
+(() => {
+'use strict';
+
+/* ---------- Хранилище ---------- */
+const KEY = 'slovarik.v1';
+let storageOK = true;
+const mem = {};
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ storageOK = false; return mem[k] ?? null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch(e){ storageOK = false; mem[k] = v; } }
+};
+
+/* ---------- Базовый словарь из words-base.js ---------- */
+const BASE = window.SLOVARIK_BASE && Array.isArray(window.SLOVARIK_BASE.folders) ? window.SLOVARIK_BASE : null;
+const BASE_FOLDERS = BASE ? BASE.folders.filter(f => f && typeof f.id === 'string' && typeof f.name === 'string' && Array.isArray(f.words)) : [];
+const BASE_IDS = BASE_FOLDERS.map(f => f.id);
+const EXAMPLES = BASE && Array.isArray(BASE.examples) ? BASE.examples : [];
+const MY_ID = 'my', MY_NAME = 'Мои слова';
+
+const LETTER = /[а-яёa-z]/i;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function parseMarked(raw){
+  // «вИнЕгрет» → {word:'винегрет', hidden:[1,3]}
+  const chars = [...raw];
+  const hidden = [];
+  chars.forEach((c,i) => { if (LETTER.test(c) && c !== c.toLowerCase()) hidden.push(i); });
+  return { word: chars.join('').toLowerCase(), hidden };
+}
+function makeWord(word, hidden, hint, folder, base){
+  const w = { id: uid(), word, hidden: [...hidden].sort((a,b)=>a-b), hint: hint || '', folder: folder || MY_ID, c:0, w:0, streak:0, created: Date.now() };
+  if (base) w.base = true;   // слово из words-base.js — его восстанавливает «Вернуть стартовый набор»
+  return w;
+}
+// ['вОрона', 'подсказка'] → карточки слов
+function markedWords(list, folder, base){
+  return (Array.isArray(list) ? list : []).map(item => {
+    const m = Array.isArray(item) ? item[0] : item, h = Array.isArray(item) ? item[1] : '';
+    if (typeof m !== 'string') return null;
+    const p = parseMarked(m.trim());
+    return p.hidden.length && /^[а-яёa-z]+(?:[- ][а-яёa-z]+)*$/i.test(p.word) ? makeWord(p.word, p.hidden, typeof h === 'string' ? h.slice(0,160) : '', folder, base) : null;
+  }).filter(Boolean);
+}
+
+const RATES = { slow: 0.7, std: 0.95, fast: 1.2 };   // скорость озвучки
+function normSettings(s){
+  s = s || {};
+  const n = parseInt(s.examCount, 10);
+  const str = (v, d) => typeof v === 'string' && v ? v : d;
+  return {
+    mode: s.mode === 'dict' ? 'dict' : 'fill',          // «Вставка букв» | «Реальный диктант»
+    sub: s.sub === 'exam' ? 'exam' : 'ear',             // «Тренировка на слух» | «Экзамен на время»
+    rate: RATES[s.rate] ? s.rate : 'std',
+    examCount: Number.isInteger(n) && n >= 1 && n <= 200 ? n : 10,
+    examCustom: !!s.examCustom,
+    trainFolder: str(s.trainFolder, 'all'),            // папка в «Тренировке»: 'all' или id
+    listFolder: str(s.listFolder, 'all'),              // папка в «Моих словах»
+    addFolder: str(s.addFolder, MY_ID)                 // куда добавлять новые слова
+  };
+}
+// Сохранённое место в «Тренировке на слух»: очередь слов, счётчики круга и папка
+function normEar(e){
+  const ids = a => Array.isArray(a) ? a.filter(x => typeof x === 'string') : [];
+  if (!e || !ids(e.queue).length) return null;
+  const queue = ids(e.queue), done = Math.max(0, parseInt(e.done, 10) || 0);
+  return { queue, done, total: Math.max(queue.length, parseInt(e.total, 10) || 0), firstTry: Math.max(0, parseInt(e.firstTry, 10) || 0),
+    missed: ids(e.missed), fix: typeof e.fix === 'string' ? e.fix : null, folder: typeof e.folder === 'string' && e.folder ? e.folder : 'all' };
+}
+function sanitizeFolder(f){
+  if (!f || typeof f.id !== 'string' || !f.id || f.id === 'all') return null;
+  const name = String(f.name || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+  if (!name) return null;
+  const o = { id: f.id, name };
+  if (f.system) o.system = true;
+  return o;
+}
+// Очередь последних 100 ответов: 1 — верно, 0 — ошибка (хранится в db.stats.recent)
+const RECENT_MAX = 100;
+function normRecent(a){ return Array.isArray(a) ? a.filter(x => x === 0 || x === 1).slice(-RECENT_MAX) : []; }
+function normStats(st){ return { attempts: +st?.attempts||0, correct: +st?.correct||0, recent: normRecent(st?.recent) }; }
+function pushRecent(ok){
+  const r = db.stats.recent;
+  r.push(ok ? 1 : 0);
+  if (r.length > RECENT_MAX) r.splice(0, r.length - RECENT_MAX);
+}
+
+let settings = normSettings(null);
+let earSaved = null;
+let migrated = 0;   // сколько старых слов перенесено в «Мои слова» при обновлении
+let db = load();
+function load(){
+  const raw = store.get(KEY);
+  if (raw) {
+    try {
+      const d = JSON.parse(raw);
+      if (d && Array.isArray(d.words)) {
+        settings = normSettings(d.settings);
+        earSaved = normEar(d.ear);
+        const res = {
+          folders: [],
+          words: d.words.map(sanitize).filter(Boolean),
+          stats: normStats(d.stats),
+          seeded: Array.isArray(d.seeded) ? d.seeded.filter(x => typeof x === 'string') : []
+        };
+        if (Array.isArray(d.folders)) {
+          const seen = new Set();
+          res.folders = d.folders.map(sanitizeFolder).filter(f => f && !seen.has(f.id) && seen.add(f.id));
+        } else {
+          // данные прошлой версии (без папок): все слова вместе со статистикой переносим в «Мои слова»
+          res.folders = [{ id: MY_ID, name: MY_NAME }];
+          res.words.forEach(w => { w.folder = MY_ID; delete w.base; });
+          Object.assign(settings, { trainFolder: MY_ID, listFolder: MY_ID, addFolder: MY_ID });
+          if (earSaved) earSaved.folder = MY_ID;
+          migrated = res.words.length || -1;
+        }
+        return res;
+      }
+    } catch(e){}
+    // данные не прочитались — сохраняем копию, чтобы новый словарь её не затёр
+    store.set(KEY + '.broken', raw);
+  }
+  // первый запуск: личная папка «Мои слова» с 10 примерами; школьные папки добавит ensureIntegrity()
+  return { folders: [{ id: MY_ID, name: MY_NAME }], words: markedWords(EXAMPLES, MY_ID, false), stats: normStats(null), seeded: [] };
+}
+// persist — запись без сброса текущей тренировки; save — запись после изменения словаря/статистики
+function persist(){
+  store.set(KEY, JSON.stringify({ v: 2, folders: db.folders, words: db.words, stats: db.stats, seeded: db.seeded, settings: normSettings(settings), ear: earSaved }));
+  if (!storageOK) document.getElementById('storageBanner').hidden = false;
+}
+function save(){ persist(); version++; }
+let version = 0;
+
+function sanitize(w){
+  if (!w || typeof w.word !== 'string') return null;
+  const word = w.word.toLowerCase().trim();
+  if (!word) return null;
+  const chars = [...word];
+  const hidden = (Array.isArray(w.hidden) ? w.hidden : []).map(Number)
+    .filter(i => Number.isInteger(i) && i>=0 && i<chars.length && LETTER.test(chars[i]));
+  if (!hidden.length) return null;
+  const o = { id: typeof w.id === 'string' ? w.id : uid(), word, hidden:[...new Set(hidden)].sort((a,b)=>a-b),
+    hint: typeof w.hint === 'string' ? w.hint.slice(0,160) : '', folder: typeof w.folder === 'string' ? w.folder : '',
+    c: +w.c||0, w: +w.w||0, streak: +w.streak||0, created: +w.created||Date.now() };
+  if (w.base) o.base = true;
+  return o;
+}
+
+/* ---------- Папки: справочные функции ---------- */
+const folderById = id => db.folders.find(f => f.id === id);
+const folderName = id => id === 'all' ? 'Все папки' : (folderById(id) || {}).name || '—';
+const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+// порядок показа: сначала личные папки, затем школьные — в порядке words-base.js
+function folderList(){
+  const pos = f => { const i = BASE_IDS.indexOf(f.id); return i < 0 ? 999 : i; };
+  return [...db.folders.filter(f => !f.system), ...db.folders.filter(f => f.system).sort((a,b) => pos(a) - pos(b))];
+}
+function wordsIn(scope){ return scope === 'all' ? db.words : db.words.filter(w => w.folder === scope); }
+function uniqueFolderName(name){
+  let n = name, k = 2;
+  while (db.folders.some(f => sameName(f.name, n))) n = `${name} ${k++}`;
+  return n;
+}
+function createFolder(name){
+  const id = 'f-' + uid();
+  db.folders.push({ id, name });
+  save();
+  return id;
+}
+function fixFolderRefs(){
+  const ids = new Set(db.folders.map(f => f.id));
+  if (settings.trainFolder !== 'all' && !ids.has(settings.trainFolder)) settings.trainFolder = 'all';
+  if (settings.listFolder !== 'all' && !ids.has(settings.listFolder)) settings.listFolder = 'all';
+  if (!ids.has(settings.addFolder)) settings.addFolder = ids.has(MY_ID) ? MY_ID : (folderList()[0] || {}).id || MY_ID;
+}
+// Добавляет школьные папки из words-base.js, которых ещё не было, и чинит ссылки на удалённые папки
+function ensureIntegrity(){
+  let changed = migrated !== 0;
+  BASE_FOLDERS.forEach(bf => {
+    if (db.seeded.includes(bf.id)) return;   // уже добавлялась: если пользователь удалил её — не навязываем снова
+    db.seeded.push(bf.id); changed = true;
+    if (folderById(bf.id)) return;
+    db.folders.push({ id: bf.id, name: bf.name, system: true });
+    db.words.push(...markedWords(bf.words, bf.id, true));
+  });
+  const ids = new Set(db.folders.map(f => f.id));
+  const orphans = db.words.filter(w => !ids.has(w.folder));
+  if (orphans.length || !db.folders.length) {
+    if (!ids.has(MY_ID)) db.folders.unshift({ id: MY_ID, name: uniqueFolderName(MY_NAME) });
+    orphans.forEach(w => { w.folder = MY_ID; delete w.base; });
+    changed = true;
+  }
+  fixFolderRefs();
+  return changed;
+}
+
+const isLearned = w => w.streak >= 2;
+const hasErrors = w => w.w > 0;
+
+/* ---------- Рендер слова с подсветкой ---------- */
+function hlHTML(word, hidden){
+  const set = new Set(hidden);
+  return [...word].map((c,i) => set.has(i) ? `<mark>${esc(c)}</mark>` : esc(c)).join('');
+}
+function maskText(word, hidden){
+  const set = new Set(hidden);
+  return [...word].map((c,i) => set.has(i) ? '<u>_</u>' : esc(c)).join(' ');
+}
+
+/* ---------- Вкладки ---------- */
+const tabs = { train: document.getElementById('tab-train'), words: document.getElementById('tab-words') };
+const views = { train: document.getElementById('view-train'), words: document.getElementById('view-words') };
+function showTab(name){
+  for (const k in tabs){ tabs[k].setAttribute('aria-selected', k===name); views[k].hidden = k!==name; }
+  if (name === 'train') {
+    syncModeUI();
+    if (settings.mode === 'dict') dictReset();
+    else if (trainVersion !== version) startRound();
+    else renderCard();
+    updateStats();
+  } else { dictStop(); D.phase = 'start'; renderList(); }
+}
+tabs.train.onclick = () => showTab('train');
+tabs.words.onclick = () => showTab('words');
+
+/* ---------- Тост ---------- */
+const toastEl = document.getElementById('toast'), toastText = document.getElementById('toastText'), toastAct = document.getElementById('toastAction');
+let toastTimer;
+function toast(text, action, onAction){
+  toastText.textContent = text;
+  toastAct.hidden = !action;
+  toastAct.textContent = action || '';
+  toastAct.onclick = () => { hideToast(); onAction && onAction(); };
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, action ? 6000 : 2800);
+}
+function hideToast(){ toastEl.classList.remove('show'); }
+
+/* ---------- Диалог ---------- */
+const dlg = document.getElementById('dlg'), dlgBody = document.getElementById('dlgBody');
+function openDialog(html, bind){
+  dlgBody.innerHTML = html;
+  if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open','');
+  bind && bind(dlgBody);
+}
+function closeDialog(){ if (dlg.open) dlg.close(); }
+dlg.addEventListener('click', e => { if (e.target === dlg) closeDialog(); });
+function confirmDialog(title, text, okLabel, onOk){
+  openDialog(`<h3>${esc(title)}</h3><p>${esc(text)}</p><div class="acts"><button class="btn" data-x>Отмена</button><button class="btn primary" data-ok>${esc(okLabel)}</button></div>`, b => {
+    b.querySelector('[data-x]').onclick = closeDialog;
+    b.querySelector('[data-ok]').onclick = () => { closeDialog(); onOk(); };
+  });
+}
+
+/* =========================================================
+   ПАПКИ — выбор, создание, переименование, удаление
+   ========================================================= */
+const trainFolderSel = document.getElementById('trainFolder');
+const listFolderSel = document.getElementById('listFolder');
+const wordFolderSel = document.getElementById('wordFolder');
+const newFolderBtn = document.getElementById('newFolderBtn');
+const renameFolderBtn = document.getElementById('renameFolderBtn');
+const deleteFolderBtn = document.getElementById('deleteFolderBtn');
+const NEW_OPT = '__new__';
+let ctorFolder = null;   // папка в конструкторе слова
+
+function folderOptionsHTML({ all = false, add = false } = {}){
+  const fl = folderList(), own = fl.filter(f => !f.system), sys = fl.filter(f => f.system);
+  const opt = f => `<option value="${esc(f.id)}">${esc(f.name)} (${wordsIn(f.id).length})</option>`;
+  let html = all ? `<option value="all">Все папки (${db.words.length})</option>` : '';
+  if (own.length) html += `<optgroup label="Мои папки">${own.map(opt).join('')}</optgroup>`;
+  if (sys.length) html += `<optgroup label="Школьная база">${sys.map(opt).join('')}</optgroup>`;
+  if (add) html += `<option value="${NEW_OPT}">+ Новая папка…</option>`;
+  return html;
+}
+function fillSelect(sel, html, value){
+  sel.innerHTML = html;
+  sel.value = value;
+  if (sel.value !== value) sel.selectedIndex = 0;
+}
+function renderFolderSelects(){
+  fixFolderRefs();
+  if (!ctorFolder || !folderById(ctorFolder)) ctorFolder = settings.addFolder;
+  fillSelect(trainFolderSel, folderOptionsHTML({ all:true }), settings.trainFolder);
+  fillSelect(listFolderSel, folderOptionsHTML({ all:true }), settings.listFolder);
+  fillSelect(wordFolderSel, folderOptionsHTML({ add:true }), ctorFolder);
+  const specific = settings.listFolder !== 'all';
+  renameFolderBtn.hidden = deleteFolderBtn.hidden = !specific;
+}
+
+// Диалог ввода названия папки (создание и переименование)
+function folderNameDialog({ title, okLabel, initial = '', excludeId = null }, onOk){
+  openDialog(`<h3>${esc(title)}</h3>
+    <label class="field" for="folderName">Название папки</label>
+    <input class="input" id="folderName" type="text" maxlength="40" autocomplete="off" value="${esc(initial)}" placeholder="например, Словарные слова — декабрь">
+    <div class="msg err" id="folderMsg" role="alert"></div>
+    <div class="acts"><button class="btn" type="button" data-x>Отмена</button><button class="btn primary" type="button" data-ok>${esc(okLabel)}</button></div>`, b => {
+    const inp = b.querySelector('#folderName'), msg = b.querySelector('#folderMsg');
+    const ok = () => {
+      const name = inp.value.trim().replace(/\s+/g, ' ');
+      if (!name) { msg.textContent = 'Введите название папки.'; inp.focus(); return; }
+      if (sameName(name, 'Все папки') || db.folders.some(f => f.id !== excludeId && sameName(f.name, name))) { msg.textContent = `Папка «${name}» уже есть — выберите другое название.`; inp.focus(); return; }
+      closeDialog(); onOk(name);
+    };
+    b.querySelector('[data-x]').onclick = closeDialog;
+    b.querySelector('[data-ok]').onclick = ok;
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
+    inp.addEventListener('input', () => { msg.textContent = ''; });
+    inp.focus(); inp.select();
+  });
+}
+function askNewFolder(after){
+  folderNameDialog({ title:'Новая папка', okLabel:'Создать' }, name => {
+    const id = createFolder(name);
+    after && after(id);
+    renderFolderSelects(); renderList(); updateStats();
+    toast(`Папка «${name}» создана`);
+  });
+}
+newFolderBtn.onclick = () => askNewFolder(id => {
+  settings.listFolder = id;
+  if (!editingId) { ctorFolder = id; settings.addFolder = id; }
+  persist();
+});
+renameFolderBtn.onclick = () => {
+  const f = folderById(settings.listFolder); if (!f) return;
+  folderNameDialog({ title:'Переименовать папку', okLabel:'Сохранить', initial: f.name, excludeId: f.id }, name => {
+    const old = f.name;
+    f.name = name; save();
+    renderFolderSelects(); renderList();
+    toast(`Папка «${old}» переименована в «${name}»`);
+  });
+};
+deleteFolderBtn.onclick = () => deleteFolder(settings.listFolder);
+
+// Перенос слов между папками; если такое слово в папке уже есть — объединяем статистику
+function moveWords(from, to){
+  const existing = new Map(wordsIn(to).map(w => [w.word, w]));
+  const keep = [];
+  db.words.forEach(w => {
+    if (w.folder !== from) { keep.push(w); return; }
+    const dup = existing.get(w.word);
+    if (dup) { dup.c += w.c; dup.w += w.w; dup.streak = Math.max(dup.streak, w.streak); return; }
+    w.folder = to; delete w.base;
+    existing.set(w.word, w);
+    keep.push(w);
+  });
+  db.words = keep;
+}
+function deleteFolder(id){
+  const f = folderById(id); if (!f) return;
+  if (db.folders.length < 2) { toast('Нельзя удалить единственную папку — сначала создайте другую'); return; }
+  const n = wordsIn(id).length;
+  const others = folderList().filter(x => x.id !== id);
+  const snapshot = JSON.stringify({ folders: db.folders, words: db.words, seeded: db.seeded });
+  const sysNote = f.system ? ' Школьную папку можно вернуть кнопкой «Вернуть стартовый набор».' : '';
+  const finish = text => {
+    db.folders = db.folders.filter(x => x.id !== id);
+    if (editingId && !byId(editingId)) resetCtor();
+    if (ctorFolder === id) ctorFolder = null;
+    if (earSaved && earSaved.folder === id) earSaved = null;
+    fixFolderRefs(); save(); renderFolderSelects(); renderList(); updateStats();
+    toast(text, 'Отменить', () => {
+      const s = JSON.parse(snapshot);
+      db.folders = s.folders; db.words = s.words; db.seeded = s.seeded;
+      save(); renderFolderSelects(); renderList(); updateStats();
+    });
+  };
+  if (!n) {
+    confirmDialog(`Удалить папку «${f.name}»?`, `Папка пустая.${sysNote}`, 'Удалить', () => finish(`Папка «${f.name}» удалена`));
+    return;
+  }
+  const def = others.find(o => o.id === MY_ID) || others[0];
+  openDialog(`<h3>Удалить папку «${esc(f.name)}»?</h3>
+    <p>В папке ${n} ${plural(n,'слово','слова','слов')}. Их можно перенести в другую папку вместе со статистикой или удалить вместе с папкой.${esc(sysNote)}</p>
+    <label class="field" for="moveTo">Перенести слова в папку</label>
+    <select class="input select" id="moveTo">${others.map(o => `<option value="${esc(o.id)}"${o.id === def.id ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</select>
+    <div class="acts"><button class="btn" type="button" data-x>Отмена</button><button class="btn danger" type="button" data-del>Удалить со словами</button><button class="btn primary" type="button" data-move>Перенести и удалить</button></div>`, b => {
+    b.querySelector('[data-x]').onclick = closeDialog;
+    b.querySelector('[data-move]').onclick = () => {
+      const to = b.querySelector('#moveTo').value;
+      closeDialog(); moveWords(id, to);
+      finish(`Папка «${f.name}» удалена, слова перенесены в «${folderName(to)}»`);
+    };
+    b.querySelector('[data-del]').onclick = () => {
+      closeDialog(); db.words = db.words.filter(w => w.folder !== id);
+      finish(`Папка «${f.name}» и ${n} ${plural(n,'слово','слова','слов')} удалены`);
+    };
+  });
+}
+
+/* =========================================================
+   ПОДЕЛИТЬСЯ ПАПКОЙ — lz-string + qrcodejs (с CDN)
+   ========================================================= */
+const LIBS = {
+  lz: { global: 'LZString', urls: ['https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js', 'https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js'] },
+  qr: { global: 'QRCode', urls: ['https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js', 'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js'] }
+};
+const libPromises = {};
+// Подгружает библиотеку с CDN (с запасным адресом); повторные вызовы используют тот же промис
+function loadLib(key){
+  const lib = LIBS[key];
+  if (window[lib.global]) return Promise.resolve(window[lib.global]);
+  if (libPromises[key]) return libPromises[key];
+  libPromises[key] = lib.urls.reduce((prev, url) => prev.catch(() => new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    sc.src = url; sc.async = true;
+    sc.onload = () => window[lib.global] ? res(window[lib.global]) : rej(new Error('no global'));
+    sc.onerror = () => { sc.remove(); rej(new Error('load failed')); };
+    document.head.appendChild(sc);
+  })), Promise.reject(new Error('start'))).catch(err => { delete libPromises[key]; throw err; });
+  return libPromises[key];
+}
+const SHARE_PREFIX = '#share=';
+const SHARE_WARN = 70;
+// Слово → строка с заглавными трудными буквами («кОрова»), как в «Импорте списком»
+function toMarked(w){
+  const hid = new Set(w.hidden);
+  return [...w.word].map((c, i) => hid.has(i) ? c.toUpperCase() : c).join('');
+}
+function folderPayload(id){
+  const words = wordsIn(id).map(w => w.hint ? [toMarked(w), w.hint] : toMarked(w));
+  return JSON.stringify({ a: 'slovarik', v: 1, n: folderName(id), w: words });
+}
+function shareBaseUrl(){ return location.href.split('#')[0]; }
+function copyText(text){
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+  return new Promise((res, rej) => {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+    dlg.open ? dlgBody.appendChild(ta) : document.body.appendChild(ta);
+    ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch(e){}
+    ta.remove(); ok ? res() : rej(new Error('copy failed'));
+  });
+}
+const shareFolderBtn = document.getElementById('shareFolderBtn');
+shareFolderBtn.onclick = () => openShare(settings.listFolder !== 'all' ? settings.listFolder : (folderById(ctorFolder) ? ctorFolder : settings.addFolder));
+
+function openShare(id){
+  if (!folderById(id)) id = (folderList()[0] || {}).id;
+  if (!id) return;
+  openDialog(`<h3>Поделиться папкой</h3>
+    <label class="field" for="shareFolder">Папка</label>
+    <select class="input select" id="shareFolder">${folderOptionsHTML()}</select>
+    <div id="shareBody"><p class="sub">Готовим ссылку…</p></div>
+    <div class="acts"><button class="btn" type="button" data-x>Закрыть</button><button class="btn primary" type="button" data-copy disabled>Скопировать ссылку</button></div>`, b => {
+    const sel = b.querySelector('#shareFolder'), body = b.querySelector('#shareBody'), copyBtn = b.querySelector('[data-copy]');
+    let link = '', run = 0;
+    sel.value = id;
+    b.querySelector('[data-x]').onclick = closeDialog;
+    copyBtn.onclick = () => {
+      if (!link) return;
+      copyText(link).then(() => { copyBtn.textContent = 'Ссылка скопирована'; setTimeout(() => { copyBtn.textContent = 'Скопировать ссылку'; }, 1800); toast('Ссылка на папку скопирована'); },
+        () => { const inp = body.querySelector('#shareUrl'); inp && (inp.focus(), inp.select()); toast('Не удалось скопировать автоматически — ссылка выделена, нажмите Ctrl+C'); });
+    };
+    const render = async () => {
+      const my = ++run, fid = sel.value, n = wordsIn(fid).length;
+      link = ''; copyBtn.disabled = true;
+      if (!n) { body.innerHTML = `<p class="note">В папке «${esc(folderName(fid))}» пока нет слов — делиться нечем.</p>`; return; }
+      body.innerHTML = '<p class="sub">Готовим ссылку…</p>';
+      let LZ, QR;
+      try { [LZ, QR] = await Promise.all([loadLib('lz'), loadLib('qr').catch(() => null)]); }
+      catch(e){ if (my === run) body.innerHTML = '<p class="note warn">Не удалось загрузить модуль сжатия (lz-string). Проверьте подключение к интернету и попробуйте ещё раз.</p>'; return; }
+      if (my !== run || !dlg.open) return;
+      link = shareBaseUrl() + SHARE_PREFIX + LZ.compressToEncodedURIComponent(folderPayload(fid));
+      body.innerHTML = `
+        ${n > SHARE_WARN ? `<p class="note warn" id="shareWarn">В папке ${n} ${plural(n,'слово','слова','слов')} — QR-код получится очень плотным и может плохо сканироваться. Лучше отправьте ссылку.</p>` : ''}
+        <div class="share-qr" id="shareQr" role="img" aria-label="QR-код со ссылкой на папку «${esc(folderName(fid))}»"></div>
+        <p class="sub" style="text-align:center;margin:0">${n} ${plural(n,'слово','слова','слов')} · ссылка ${link.length} ${plural(link.length,'символ','символа','символов')}</p>
+        <div class="share-link"><input class="input" id="shareUrl" type="text" readonly value="${esc(link)}" aria-label="Ссылка на папку"></div>
+        ${location.protocol === 'file:' ? '<p class="note">Словарик открыт как файл с этого компьютера, поэтому ссылка и QR-код сработают только здесь. Чтобы открыть их на другом устройстве, разместите index.html и words-base.js на сайте (например, GitHub Pages).</p>' : ''}`;
+      copyBtn.disabled = false;
+      const box = body.querySelector('#shareQr');
+      body.querySelector('#shareUrl').addEventListener('focus', e => e.target.select());
+      if (!QR) { box.className = 'share-qr fail'; box.textContent = 'Не удалось загрузить модуль QR-кода (qrcodejs). Ссылкой поделиться можно.'; return; }
+      try {
+        new QR(box, { text: link, width: 512, height: 512, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QR.CorrectLevel.L });
+        box.removeAttribute('title');   // qrcodejs ставит title с полной ссылкой
+      } catch(e){
+        box.className = 'share-qr fail';
+        box.textContent = 'Данных слишком много для QR-кода. Отправьте папку ссылкой или разделите её на несколько папок.';
+      }
+    };
+    sel.onchange = render;
+    render();
+  });
+}
+
+// Импорт папки из ссылки вида …#share=...
+function clearShareHash(){
+  if (location.hash.startsWith(SHARE_PREFIX)) history.replaceState(null, '', location.pathname + location.search);
+}
+function parseShared(raw, LZ){
+  let data;
+  try { data = JSON.parse(LZ.decompressFromEncodedURIComponent(raw) || ''); } catch(e){ return null; }
+  if (!data || data.a !== 'slovarik' || !Array.isArray(data.w)) return null;
+  const name = String(data.n || '').trim().replace(/\s+/g, ' ').slice(0, 40) || 'Папка по ссылке';
+  const seen = new Set();
+  const words = markedWords(data.w.slice(0, 2000), MY_ID, false).filter(w => !seen.has(w.word) && seen.add(w.word));
+  return words.length ? { name, words } : null;
+}
+let shareChecking = false;
+async function checkShareHash(){
+  if (!location.hash.startsWith(SHARE_PREFIX) || shareChecking) return;
+  shareChecking = true;
+  const raw = location.hash.slice(SHARE_PREFIX.length);
+  let LZ;
+  try { LZ = await loadLib('lz'); }
+  catch(e){ shareChecking = false; toast('Чтобы открыть папку по ссылке, нужно подключение к интернету — обновите страницу, когда сеть появится'); return; }
+  const shared = parseShared(raw, LZ);
+  if (!shared) { clearShareHash(); shareChecking = false; toast('Ссылка на папку повреждена или неполная'); return; }
+  const n = shared.words.length;
+  const onClose = () => { clearShareHash(); shareChecking = false; };
+  openDialog(`<h3>Добавить папку «${esc(shared.name)}»?</h3>
+    <p>С вами поделились папкой: ${n} ${plural(n,'слово','слова','слов')} с трудными буквами${shared.words.some(w => w.hint) ? ' и подсказками' : ''}.</p>
+    <div class="share-preview">${shared.words.slice(0, 24).map(w => `<span>${hlHTML(w.word, w.hidden)}</span>`).join('')}${n > 24 ? `<span class="sub" style="font-family:var(--sans)">и ещё ${n - 24}</span>` : ''}</div>
+    <label class="field" for="importName">Название папки у вас</label>
+    <input class="input" id="importName" type="text" maxlength="40" autocomplete="off" value="${esc(shared.name)}">
+    <p class="note" id="importNote" hidden></p>
+    <div class="acts"><button class="btn" type="button" data-x>Не добавлять</button><button class="btn primary" type="button" data-ok>Добавить к себе</button></div>`, b => {
+    const inp = b.querySelector('#importName'), note = b.querySelector('#importNote'), okBtn = b.querySelector('[data-ok]');
+    const target = () => { const nm = inp.value.trim().replace(/\s+/g, ' '); return { nm, ex: db.folders.find(f => sameName(f.name, nm)) }; };
+    const upd = () => {
+      const { nm, ex } = target();
+      okBtn.disabled = !nm || sameName(nm, 'Все папки');
+      if (ex) {
+        const have = new Set(wordsIn(ex.id).map(w => w.word)), fresh = shared.words.filter(w => !have.has(w.word)).length;
+        note.hidden = false;
+        note.textContent = fresh
+          ? `Папка «${ex.name}» у вас уже есть — в неё добавятся только новые слова (${fresh}). Чтобы создать отдельную папку, измените название.`
+          : `Все эти слова уже есть в вашей папке «${ex.name}». Чтобы сохранить их отдельной папкой, измените название.`;
+        if (!fresh) okBtn.disabled = true;
+      } else note.hidden = true;
+    };
+    inp.addEventListener('input', upd);
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !okBtn.disabled) { e.preventDefault(); okBtn.click(); } });
+    dlg.addEventListener('close', onClose, { once: true });
+    b.querySelector('[data-x]').onclick = closeDialog;
+    okBtn.onclick = () => {
+      const { nm, ex } = target();
+      const fid = ex ? ex.id : createFolder(nm);
+      const have = new Set(wordsIn(fid).map(w => w.word));
+      const add = shared.words.filter(w => !have.has(w.word)).map(w => ({ ...w, folder: fid }));
+      db.words.push(...add);
+      settings.listFolder = settings.trainFolder = fid;
+      if (!editingId) { settings.addFolder = ctorFolder = fid; }
+      save(); closeDialog();
+      renderFolderSelects(); renderList(); resetTrain(); updateStats();
+      toast(ex ? `В папку «${ex.name}» добавлено ${add.length} ${plural(add.length,'слово','слова','слов')}` : `Папка «${nm}» добавлена: ${add.length} ${plural(add.length,'слово','слова','слов')}`);
+    };
+    upd();
+    setTimeout(() => inp.focus(), 50);
+  });
+}
+window.addEventListener('hashchange', checkShareHash);
+
+/* =========================================================
+   ТРЕНИРОВКА — общее
+   ========================================================= */
+const card = document.getElementById('card');
+const onlyErrors = document.getElementById('onlyErrors');
+const progressFill = document.getElementById('progressFill');
+const $ = sel => card.querySelector(sel);
+let trainVersion = -1;
+const D = { phase:'start', seq:0 };   // состояние диктанта
+
+const ICON_SPEAKER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+
+function shuffle(a){ for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function plural(n, one, few, many){ const m10=n%10, m100=n%100; if (m10===1&&m100!==11) return one; if (m10>=2&&m10<=4&&(m100<12||m100>14)) return few; return many; }
+const byId = id => db.words.find(w => w.id === id);
+function pool(){ return wordsIn(settings.trainFolder).filter(w => !onlyErrors.checked || hasErrors(w)); }
+function setProgress(done, total){ progressFill.style.width = total ? (done/total*100)+'%' : '0'; }
+function shake(){ card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); }
+
+// Учёт ответов: в статистику попадает только первая попытка по слову
+function recordRight(w){ db.stats.attempts++; db.stats.correct++; w.c++; w.streak++; pushRecent(true); }
+function recordWrong(w){ db.stats.attempts++; w.w++; w.streak = 0; pushRecent(false); }
+function commitStats(){ save(); trainVersion = version; updateStats(); }
+
+/* ---------- Звук «тунь» при верном ответе (Web Audio, без файлов) ---------- */
+let actx = null;
+function audioCtx(){
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  if (!actx) actx = new AC();
+  if (actx.state === 'suspended') actx.resume().catch(() => {});
+  return actx;
+}
+// браузеры разрешают звук только после действия пользователя — «будим» аудио при первом нажатии
+['pointerdown','keydown'].forEach(ev => document.addEventListener(ev, () => { try { audioCtx(); } catch(e){} }, { capture:true, passive:true }));
+function chime(){
+  try {
+    const ctx = audioCtx(); if (!ctx) return;
+    const t = ctx.currentTime + 0.015;
+    const master = ctx.createGain(); master.gain.value = 0.42; master.connect(ctx.destination);
+    // мягкий тон «как маримба»: основная нота соль + два тихих обертона, лёгкое скольжение вниз
+    [[784, 1, 0.55], [1568, 0.22, 0.3], [2352, 0.06, 0.16]].forEach(([f, vol, dur]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(f * 1.035, t);
+      o.frequency.exponentialRampToValueAtTime(f, t + 0.07);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(master);
+      o.start(t); o.stop(t + dur + 0.05);
+    });
+  } catch(e){}
+}
+
+// Статистика по выбранной в «Тренировке» папке (или по всем папкам)
+function updateStats(){
+  const ws = wordsIn(settings.trainFolder);
+  const learned = ws.filter(isLearned).length;
+  document.getElementById('stLearned').innerHTML = `${learned}<small> / ${ws.length}</small>`;
+  let correct = 0, attempts = 0;
+  ws.forEach(w => { correct += w.c; attempts += w.c + w.w; });
+  document.getElementById('stPercent').innerHTML = attempts ? `${Math.round(correct/attempts*100)}%<small> из ${attempts}</small>` : '—';
+  document.getElementById('stErrors').textContent = ws.filter(hasErrors).length;
+  // «Последние 100» — по всем папкам и режимам
+  const r = db.stats.recent, ok = r.reduce((a, b) => a + b, 0);
+  document.getElementById('stRecent').innerHTML = r.length ? `${Math.round(ok / r.length * 100)}%<small> из ${r.length}</small>` : '—';
+  document.getElementById('stRecentBar').innerHTML = r.slice(-50).map(x => `<i class="r${x}"></i>`).join('');
+}
+
+function renderEmpty(){
+  card.className = 'card'; setProgress(0, 0);
+  const inFolder = settings.trainFolder !== 'all';
+  const noWords = !wordsIn(settings.trainFolder).length;
+  card.innerHTML = `<div class="empty">${noWords
+    ? `<h3>${inFolder ? `В папке «${esc(folderName(settings.trainFolder))}» пока нет слов` : 'Словарь пуст'}</h3><p>Добавьте слова и выберите в них трудные буквы${inFolder ? ' или выберите другую папку' : ''}.</p><button class="btn primary big" data-go>Добавить слова</button>`
+    : `<h3>Слов с ошибками нет</h3><p>${inFolder ? `В папке «${esc(folderName(settings.trainFolder))}» все слова` : 'Все слова'} пока написаны без ошибок. Отключите фильтр, чтобы повторить их все.</p><button class="btn primary big" data-all>Учить все слова</button>`}</div>`;
+  $('[data-go]')?.addEventListener('click', () => {
+    if (inFolder) { settings.listFolder = settings.addFolder = settings.trainFolder; ctorFolder = settings.trainFolder; persist(); }
+    showTab('words');
+  });
+  $('[data-all]')?.addEventListener('click', () => { onlyErrors.checked = false; resetTrain(); });
+}
+
+function renderRoundDone(firstTry, total, missed, onMiss, onAgain){
+  card.className = 'card'; setProgress(total, total);
+  const pct = total ? Math.round(firstTry/total*100) : 0;
+  card.innerHTML = `<div class="empty"><h3>Круг пройден</h3><p>С первой попытки: <b>${firstTry} из ${total}</b> (${pct}%).${missed.size ? ` Ошибок было в ${missed.size} ${plural(missed.size,'слове','словах','словах')}.` : ' Без единой ошибки.'}</p>
+    <div class="card-actions">${missed.size ? `<button class="btn primary big" data-miss>Повторить ошибки</button>` : ''}<button class="btn ${missed.size?'':'primary'} big" data-again>Ещё круг</button></div></div>`;
+  $('[data-miss]')?.addEventListener('click', () => onMiss([...missed]));
+  $('[data-again]').addEventListener('click', () => onAgain());
+  $('[data-miss], [data-again]').focus({preventScroll:true});
+}
+
+/* ---------- Переключатели режимов ---------- */
+const modeSeg = document.getElementById('modeSeg');
+const subSeg = document.getElementById('subSeg');
+const rateSeg = document.getElementById('rateSeg');
+const dictBar = document.getElementById('dictBar');
+
+function syncModeUI(){
+  modeSeg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === settings.mode));
+  subSeg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.sub === settings.sub));
+  rateSeg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.rate === settings.rate));
+  dictBar.hidden = settings.mode !== 'dict';
+}
+function resetTrain(){
+  syncModeUI();
+  if (settings.mode === 'fill') { dictStop(); D.phase = 'start'; startRound(); }
+  else dictReset();
+}
+modeSeg.addEventListener('click', e => {
+  const b = e.target.closest('button[data-mode]'); if (!b || b.dataset.mode === settings.mode) return;
+  settings.mode = b.dataset.mode; persist(); resetTrain();
+});
+subSeg.addEventListener('click', e => {
+  const b = e.target.closest('button[data-sub]'); if (!b || b.dataset.sub === settings.sub) return;
+  settings.sub = b.dataset.sub; persist(); resetTrain();
+});
+rateSeg.addEventListener('click', e => {
+  const b = e.target.closest('button[data-rate]'); if (!b) return;
+  settings.rate = b.dataset.rate; persist(); syncModeUI();
+});
+onlyErrors.onchange = () => resetTrain();
+trainFolderSel.onchange = () => { settings.trainFolder = trainFolderSel.value; persist(); resetTrain(); updateStats(); };
+document.getElementById('restartBtn').onclick = () => {
+  // «Начать заново» в «Тренировке на слух» стирает сохранённое место
+  if (settings.mode === 'dict' && settings.sub === 'ear' && !(D.phase === 'ear' && D.temp) && earSaved && earSaved.folder === settings.trainFolder) earClear();
+  resetTrain();
+};
+
+/* =========================================================
+   РЕЖИМ «ВСТАВКА БУКВ»
+   ========================================================= */
+let queue = [], roundTotal = 0, roundDone = 0, roundFirstTry = 0, missedInRound = new Set();
+let state = 'idle'; // answer | fix | correct | done | empty
+let fixTries = 0, revealed = false;
+
+function startRound(ids){
+  trainVersion = version;
+  const list = ids ? db.words.filter(w => ids.includes(w.id)) : pool();
+  queue = shuffle(list.map(w => w.id));
+  roundTotal = queue.length; roundDone = 0; roundFirstTry = 0; missedInRound = new Set();
+  fixTries = 0; revealed = false;
+  state = queue.length ? 'answer' : 'empty';
+  renderCard(); updateStats();
+}
+
+function renderCard(){
+  card.className = 'card';
+  setProgress(roundDone, roundTotal);
+  if (state === 'empty') return renderEmpty();
+  if (state === 'done') return renderRoundDone(roundFirstTry, roundTotal, missedInRound, ids => startRound(ids), () => startRound());
+  const w = byId(queue[0]);
+  if (!w) { queue.shift(); fixTries = 0; revealed = false; state = queue.length ? 'answer' : 'done'; renderCard(); return; }
+  const set = new Set(w.hidden);
+  const chars = [...w.word];
+  let slotN = 0;
+  const line = chars.map((c,i) => {
+    if (set.has(i)) return `<input class="slot" data-i="${slotN++}" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" lang="ru" aria-label="Пропущенная буква ${slotN}">`;
+    if (c === ' ') return '<span class="sp"></span>';
+    return `<span class="ch">${esc(c)}</span>`;
+  }).join('');
+  card.innerHTML = `
+    <div class="card-top"><span>Осталось: ${queue.length}</span>${w.hint ? `<button class="btn ghost" type="button" data-hint style="min-height:36px;padding:6px 12px">Подсказка</button>` : '<span></span>'}</div>
+    <div class="word-line" id="wordLine">${line}</div>
+    <div class="hint-box" id="hintBox" hidden>${esc(w.hint)}</div>
+    <div id="feedback" aria-live="assertive"></div>
+    <div class="card-actions" id="actions">
+      <button class="btn primary big" type="button" data-check>Проверить</button>
+    </div>
+    <div class="kbd-tip">Enter — проверить · курсор сам переходит к следующему пропуску</div>`;
+  $('[data-hint]')?.addEventListener('click', e => { document.getElementById('hintBox').hidden = false; e.currentTarget.remove(); focusPending(); });
+  $('[data-check]').onclick = check;
+  bindSlots();
+  fitWord();
+  if (state === 'fix') showFixFeedback(w);
+  focusPending();
+}
+
+function slots(){ return [...card.querySelectorAll('.slot')]; }
+const slotPending = x => !x.readOnly && (!x.value || x.classList.contains('wrong'));
+function focusPending(){
+  const s = slots();
+  const t = s.find(slotPending) || s.filter(x => !x.readOnly).pop();
+  if (t) { t.focus({preventScroll:true}); t.select(); }
+}
+
+function bindSlots(){
+  const s = slots();
+  const editable = (from, step) => { for (let j = from; j >= 0 && j < s.length; j += step) if (!s[j].readOnly) return s[j]; return null; };
+  s.forEach((el, idx) => {
+    el.addEventListener('input', () => {
+      if (el.readOnly) return;
+      const letters = [...el.value.toLowerCase()].filter(c => LETTER.test(c));
+      el.value = letters.length ? letters[letters.length-1] : '';
+      el.classList.remove('wrong');
+      if (el.value) {
+        const next = s.slice(idx+1).find(slotPending) || s.find(slotPending);
+        if (next) { next.focus(); }
+        // автопроверка — только на первой попытке; после ошибки нужно нажать «Проверить»
+        else if (state === 'answer') setTimeout(() => { if (state === 'answer' && el.isConnected && s.every(x => x.value)) check(); }, 160);
+      }
+    });
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Backspace' && !el.value) { const p = editable(idx-1, -1); if (p) { e.preventDefault(); p.value = ''; p.classList.remove('wrong'); p.focus(); } }
+      else if (e.key === 'ArrowLeft') { const p = editable(idx-1, -1); if (p) { e.preventDefault(); p.focus(); } }
+      else if (e.key === 'ArrowRight') { const n = editable(idx+1, 1); if (n) { e.preventDefault(); n.focus(); } }
+      else if (e.key === 'Enter') { e.preventDefault(); check(); }
+    });
+    el.addEventListener('focus', () => el.select());
+  });
+}
+
+function fitWord(){
+  const line = document.getElementById('wordLine');
+  if (!line) return;
+  let size = window.innerWidth < 640 ? 44 : 60;
+  line.style.fontSize = size + 'px';
+  while (line.scrollWidth > line.clientWidth && size > 16) { size -= 2; line.style.fontSize = size + 'px'; }
+}
+window.addEventListener('resize', () => { if (settings.mode === 'fill' && (state==='answer' || state==='fix' || state==='correct')) fitWord(); });
+
+// «Закрепи ошибку сразу»: сообщение и кнопки после неверной проверки
+function showFixFeedback(w){
+  card.classList.add('bad');
+  const show = revealed || fixTries >= 2;
+  document.getElementById('feedback').innerHTML =
+    `<div class="fix-msg">Есть ошибка. Исправьте буквы в красных окошках и нажмите «Проверить».</div>` +
+    (show ? `<div class="answer">Правильное написание:<span class="wd">${hlHTML(w.word, w.hidden)}</span></div>${w.hint ? `<div class="hint-box">${esc(w.hint)}</div>` : ''}` : '');
+  if (show) { const hb = document.getElementById('hintBox'); if (hb) hb.hidden = true; $('[data-hint]')?.remove(); }
+  const acts = document.getElementById('actions');
+  acts.innerHTML = `<button class="btn primary big" type="button" data-check>Проверить</button>${show ? '' : '<button class="btn big" type="button" data-reveal>Показать ответ</button>'}`;
+  acts.querySelector('[data-check]').onclick = check;
+  acts.querySelector('[data-reveal]')?.addEventListener('click', () => { revealed = true; showFixFeedback(w); focusPending(); });
+}
+
+function check(){
+  if (state !== 'answer' && state !== 'fix') return;
+  const w = byId(queue[0]); if (!w) return;
+  const s = slots();
+  if (s.some(x => !x.value)) { focusPending(); shake(); return; }
+  const chars = [...w.word];
+  const bad = s.filter((x,k) => chars[w.hidden[k]] !== x.value);
+  if (!bad.length) {
+    const fixed = state === 'fix';
+    if (!fixed) { recordRight(w); if (!missedInRound.has(w.id)) roundFirstTry++; commitStats(); }
+    state = 'correct';
+    s.forEach(x => { x.readOnly = true; x.classList.remove('wrong','right'); });
+    card.classList.remove('bad','shake'); card.classList.add('ok');
+    chime();
+    document.getElementById('feedback').innerHTML = `<div class="answer" style="color:var(--ok);font-weight:800">${fixed ? 'Исправлено! Слово ещё раз встретится в конце круга.' : 'Верно!'}</div>`;
+    document.getElementById('actions').innerHTML = '';
+    setTimeout(() => {
+      if (state !== 'correct') return;
+      if (fixed) queue.push(queue.shift());   // слово с ошибкой уходит в конец очереди на повтор
+      else { queue.shift(); roundDone++; }
+      fixTries = 0; revealed = false;
+      state = queue.length ? 'answer' : 'done';
+      if (settings.mode === 'fill' && !views.train.hidden) renderCard();
+    }, fixed ? 1300 : 900);
+  } else {
+    // ошибка: к следующему слову не переходим, пока она не исправлена
+    if (state === 'answer') { recordWrong(w); missedInRound.add(w.id); commitStats(); }
+    state = 'fix'; fixTries++;
+    s.forEach(x => {
+      const isBad = bad.includes(x);
+      x.classList.toggle('wrong', isBad); x.classList.toggle('right', !isBad);
+      x.readOnly = !isBad; x.tabIndex = isBad ? 0 : -1;
+    });
+    showFixFeedback(w);
+    shake();
+    focusPending();   // фокус возвращается в первое окошко с ошибкой
+  }
+}
+
+/* =========================================================
+   РЕЖИМ «РЕАЛЬНЫЙ ДИКТАНТ»
+   ========================================================= */
+/* ---------- Озвучка (window.speechSynthesis, ru-RU) ---------- */
+const synth = ('speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function') ? window.speechSynthesis : null;
+let ruVoice = null, voicesLoaded = false, speakToken = 0, speakTimer = null, speakDelay = null, currentUtter = null;
+
+let appReady = false;
+function pickVoice(){
+  if (!synth) return;
+  let vs = [];
+  try { vs = synth.getVoices() || []; } catch(e){}
+  if (!vs.length) return;
+  voicesLoaded = true;
+  const ru = vs.filter(v => /^ru([-_]|$)/i.test(v.lang || ''));
+  ruVoice = ru.find(v => v.localService && /^ru[-_]RU/i.test(v.lang)) || ru.find(v => /^ru[-_]RU/i.test(v.lang)) || ru[0] || null;
+  // до окончания запуска экран рисует resetTrain() в блоке «Старт»
+  if (appReady && settings.mode === 'dict' && D.phase === 'start' && !views.train.hidden) dictRender();
+}
+if (synth) {
+  pickVoice();
+  try { synth.addEventListener('voiceschanged', pickVoice); } catch(e){ synth.onvoiceschanged = pickVoice; }
+}
+function voiceNote(){
+  if (!synth) return `<div class="banner">Этот браузер не поддерживает озвучку. Откройте тренажёр в Chrome, Edge, Safari или Яндекс Браузере.</div>`;
+  if (voicesLoaded && !ruVoice) return `<div class="banner">На устройстве не найден русский голос — слова могут звучать неверно. Добавьте русский язык озвучки в настройках системы.</div>`;
+  return '';
+}
+function stopSpeech(){
+  speakToken++; clearTimeout(speakTimer); clearTimeout(speakDelay);
+  document.body.classList.remove('speaking');
+  if (synth) { try { synth.cancel(); } catch(e){} }
+}
+function speak(text, onDone){
+  const busy = synth && (synth.speaking || synth.pending);
+  stopSpeech();
+  const token = speakToken;
+  let finished = false;
+  const done = () => {
+    if (finished || token !== speakToken) return;
+    finished = true; clearTimeout(speakTimer);
+    document.body.classList.remove('speaking');
+    onDone && onDone();
+  };
+  if (!synth) { speakTimer = setTimeout(done, 800); return; }
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ru-RU';
+  if (ruVoice) u.voice = ruVoice;
+  u.rate = RATES[settings.rate]; u.pitch = 1; u.volume = 1;
+  u.onend = done; u.onerror = done;
+  currentUtter = u; // держим ссылку, иначе Chrome может не вызвать onend
+  document.body.classList.add('speaking');
+  // страховка, если браузер не сообщит об окончании озвучки
+  speakTimer = setTimeout(done, 4000 + [...text].length * 220 / u.rate);
+  const go = () => { if (token !== speakToken) return; try { synth.resume(); synth.speak(u); } catch(e){ done(); } };
+  if (busy) speakDelay = setTimeout(go, 70); else go();
+}
+
+/* ---------- Сравнение ответа со словом ---------- */
+const cleanAns = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+const yo = s => s.replace(/ё/g, 'е');
+const sameWord = (a, b) => yo(a) === yo(b);
+
+// Выравнивание ответа и правильного слова (LCS): eq — верно, bad — лишняя/неверная буква, gap — пропущена буква
+function diffAnswer(ans, right){
+  const a = [...ans], b = [...right], n = a.length, m = b.length;
+  const eq = (x, y) => yo(x) === yo(y);
+  const dp = Array.from({length: n+1}, () => new Uint16Array(m+1));
+  for (let i = n-1; i >= 0; i--) for (let j = m-1; j >= 0; j--)
+    dp[i][j] = eq(a[i], b[j]) ? dp[i+1][j+1] + 1 : Math.max(dp[i+1][j], dp[i][j+1]);
+  const out = []; let i = 0, j = 0;
+  while (i < n || j < m) {
+    if (i < n && j < m && eq(a[i], b[j])) { out.push({ t:'eq', c:a[i], ai:i }); i++; j++; continue; }
+    const del = []; let ins = 0;
+    while ((i < n || j < m) && !(i < n && j < m && eq(a[i], b[j]))) {
+      if (j >= m || (i < n && dp[i+1][j] >= dp[i][j+1])) { del.push({ c:a[i], ai:i }); i++; }
+      else { ins++; j++; }
+    }
+    del.forEach(d => out.push({ t:'bad', c:d.c, ai:d.ai }));
+    for (let k = del.length; k < ins; k++) out.push({ t:'gap', ai:i });
+  }
+  return out;
+}
+function diffHTML(d){
+  if (!d.some(x => x.t !== 'gap')) return '<span class="none">— нет ответа —</span>';
+  return d.map(x => x.t === 'eq' ? esc(x.c) : x.t === 'bad' ? `<mark class="bad">${x.c === ' ' ? '&nbsp;' : esc(x.c)}</mark>` : '<mark class="gap">_</mark>').join('');
+}
+
+/* ---------- Состояние диктанта ---------- */
+const DICT_INPUT = hint => `<input class="dict-input" id="dictInput" type="text" inputmode="text" enterkeyhint="${hint}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" lang="ru" maxlength="60" placeholder="впишите слово" aria-label="Слово на слух">`;
+
+function dictStop(){
+  stopSpeech();
+  clearTimeout(D.t); clearInterval(D.iv); clearTimeout(D.nextT);
+  D.seq++;
+}
+function dictReset(){ dictStop(); trainVersion = version; D.phase = 'start'; syncModeUI(); dictRender(); updateStats(); }
+function dictRender(){
+  if (!pool().length && !(settings.sub === 'ear' && earResumable())) return renderEmpty();
+  card.className = 'card'; setProgress(0, 0);
+  settings.sub === 'ear' ? earStartScreen() : examSetupScreen();
+}
+
+/* ---------- Подрежим А: «Тренировка на слух» ---------- */
+// Сохранённое место: проверяем, что слова из очереди ещё есть в словаре
+// any = true — вернуть сохранённое место из любой папки (для подсказки «есть незаконченная тренировка»)
+function earResumable(any){
+  if (!earSaved) return null;
+  if (earSaved.folder !== 'all' && !folderById(earSaved.folder)) { earSaved = null; persist(); return null; }
+  if (!any && earSaved.folder !== settings.trainFolder) return null;
+  const q = earSaved.queue.filter(id => byId(id));
+  if (!q.length) { earSaved = null; persist(); return null; }
+  if (q.length !== earSaved.queue.length) {
+    earSaved.total = Math.max(q.length, earSaved.total - (earSaved.queue.length - q.length));
+    earSaved.queue = q; persist();
+  }
+  return earSaved;
+}
+function earSave(){
+  if (D.phase !== 'ear' || D.temp) return;
+  earSaved = { queue: [...D.queue], total: D.total, done: D.done, firstTry: D.firstTry, missed: [...D.missed], fix: D.stage === 'fix' ? D.queue[0] : null, folder: D.folder };
+  persist();
+}
+function earClear(){ if (earSaved) { earSaved = null; persist(); } }
+
+function earStartScreen(){
+  const n = pool().length, s = earResumable();
+  const other = s ? null : earResumable(true);
+  card.innerHTML = `<div class="empty">
+    <div class="big-ico">${ICON_SPEAKER}</div>
+    <h3>Тренировка на слух</h3>
+    <p>Робот произносит слово — впишите его целиком и нажмите «Проверить». Таймера нет. При ошибке слово прозвучит ещё раз, и его нужно исправить.${s ? '' : ` Слов в тренировке: <b>${n}</b>.`}</p>
+    ${s ? `<div class="resume-box" id="resumeBox">Вы остановились на слове <b>${Math.min(s.done + 1, s.total)} из ${s.total}</b> — осталось ${s.queue.length} ${plural(s.queue.length,'слово','слова','слов')}.</div>` : ''}
+    ${other ? `<div class="resume-box" id="otherResume">В папке «${esc(folderName(other.folder))}» есть незаконченная тренировка: слово ${Math.min(other.done + 1, other.total)} из ${other.total}.<br><button class="btn" type="button" data-goto>Перейти в эту папку</button></div>` : ''}
+    ${voiceNote()}
+    <div class="card-actions" style="margin-top:0">${s
+      ? `<button class="btn primary big" type="button" data-resume>Продолжить</button><button class="btn big" type="button" data-start ${n ? '' : 'disabled'}>Начать заново</button>`
+      : `<button class="btn primary big" type="button" data-start>Начать</button>`}</div></div>`;
+  $('[data-resume]')?.addEventListener('click', () => earStart(null, true));
+  $('[data-goto]')?.addEventListener('click', () => { settings.trainFolder = other.folder; persist(); renderFolderSelects(); dictReset(); });
+  $('[data-start]').onclick = () => earStart();
+}
+
+// ids — тренировка только по этим словам (работа над ошибками, место не запоминается); resume — продолжить с сохранённого места
+function earStart(ids, resume){
+  dictStop(); trainVersion = version;
+  let init;
+  if (resume) {
+    const s = earResumable();
+    if (!s) return dictRender();
+    init = { queue: [...s.queue], total: s.total, done: Math.min(s.done, s.total), firstTry: s.firstTry, missed: new Set(s.missed), temp: false, resumeFix: s.fix };
+  } else {
+    const list = ids ? db.words.filter(w => ids.includes(w.id)) : pool();
+    if (!list.length) return renderEmpty();
+    init = { queue: shuffle(list.map(w => w.id)), total: list.length, done: 0, firstTry: 0, missed: new Set(), temp: !!ids, resumeFix: null };
+  }
+  Object.assign(D, { phase:'ear', folder: settings.trainFolder }, init);
+  card.className = 'card';
+  card.innerHTML = `
+    <div class="card-top"><span id="dLeft"></span><span></span></div>
+    <button class="speak-btn" type="button" data-repeat aria-label="Повторить слово" title="Повторить слово">${ICON_SPEAKER}</button>
+    <div class="dict-status">Слушайте и впишите слово целиком</div>
+    ${DICT_INPUT('done')}
+    <div id="feedback" aria-live="assertive"></div>
+    <div class="card-actions" id="actions"></div>
+    <div class="kbd-tip">Enter — проверить</div>`;
+  $('.speak-btn').onclick = earRepeat;
+  $('#dictInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); earCheck(); } });
+  earShowWord();
+}
+function earRepeat(){
+  const w = byId(D.queue[0]); if (!w || D.phase !== 'ear' || D.stage === 'correct') return;
+  speak(w.word);
+  $('#dictInput')?.focus({preventScroll:true});
+}
+function earActions(){
+  const acts = document.getElementById('actions'); if (!acts) return;
+  const canReveal = D.stage === 'fix' && !(D.revealed || D.tries >= 2);
+  acts.innerHTML = D.stage === 'correct' ? '' :
+    `<button class="btn primary big" type="button" data-check>Проверить</button>
+     <button class="btn big" type="button" data-repeat>${ICON_SPEAKER}Повторить слово</button>
+     ${canReveal ? '<button class="btn big" type="button" data-reveal>Показать ответ</button>' : ''}`;
+  acts.querySelector('[data-check]')?.addEventListener('click', earCheck);
+  acts.querySelector('[data-repeat]')?.addEventListener('click', earRepeat);
+  acts.querySelector('[data-reveal]')?.addEventListener('click', () => { D.revealed = true; earFixFeedback(); earActions(); $('#dictInput').focus({preventScroll:true}); });
+}
+function earShowWord(){
+  const w = byId(D.queue[0]);
+  if (!w) { D.queue.shift(); return D.queue.length ? earShowWord() : earDone(); }
+  D.stage = 'answer'; D.tries = 0; D.revealed = false; D.lastVal = '';
+  card.className = 'card';
+  $('#dLeft').textContent = `Осталось: ${D.queue.length}`;
+  setProgress(D.done, D.total);
+  const inp = $('#dictInput'); inp.value = ''; inp.readOnly = false;
+  document.getElementById('feedback').innerHTML = '';
+  if (D.resumeFix && D.resumeFix === w.id) {   // вышли, не исправив ошибку — слово остаётся «на исправлении»
+    D.stage = 'fix'; D.tries = 1;
+    card.classList.add('bad');
+    earFixFeedback();
+  }
+  D.resumeFix = null;
+  earActions();
+  earSave();
+  inp.focus({preventScroll:true});
+  speak(w.word);
+}
+function earFixFeedback(){
+  const w = byId(D.queue[0]); if (!w) return;
+  const show = D.revealed || D.tries >= 2;
+  document.getElementById('feedback').innerHTML =
+    (D.lastVal
+      ? `<div class="answer">Твой ответ:<span class="wd">${diffHTML(diffAnswer(D.lastVal, w.word))}</span></div>
+         <div class="fix-msg">Есть ошибка — она выделена красным. Исправьте слово и нажмите «Проверить».</div>`
+      : `<div class="fix-msg">В этом слове была ошибка. Впишите его правильно и нажмите «Проверить».</div>`) +
+    (show ? `<div class="answer">Правильное написание:<span class="wd">${hlHTML(w.word, w.hidden)}</span></div>${w.hint ? `<div class="hint-box">${esc(w.hint)}</div>` : ''}` : '');
+}
+function earCheck(){
+  if (D.phase !== 'ear' || (D.stage !== 'answer' && D.stage !== 'fix')) return;
+  const w = byId(D.queue[0]); if (!w) return;
+  const inp = $('#dictInput');
+  const val = cleanAns(inp.value);
+  if (!val) { inp.value = ''; inp.focus({preventScroll:true}); shake(); return; }
+  inp.value = val;
+  if (sameWord(val, w.word)) {
+    const fixed = D.stage === 'fix';
+    if (!fixed) { recordRight(w); if (!D.missed.has(w.id)) D.firstTry++; commitStats(); }
+    // очередь сдвигаем сразу, чтобы место сохранилось, даже если выйти до показа следующего слова
+    if (fixed) D.queue.push(D.queue.shift()); else { D.queue.shift(); D.done++; }
+    D.stage = 'correct';
+    earSave();
+    stopSpeech();
+    chime();
+    inp.readOnly = true;
+    card.classList.remove('bad','shake'); card.classList.add('ok');
+    document.getElementById('feedback').innerHTML = `<div class="answer" style="color:var(--ok);font-weight:800">${fixed ? 'Исправлено! Слово ещё раз прозвучит в конце круга.' : 'Верно!'}</div>`;
+    earActions();
+    const tok = D.seq;
+    D.nextT = setTimeout(() => {
+      if (tok !== D.seq || D.phase !== 'ear') return;
+      D.queue.length ? earShowWord() : earDone();
+    }, fixed ? 1300 : 900);
+  } else {
+    // ошибка: подсветить неверные буквы, повторить слово, дальше не пускать
+    if (D.stage === 'answer') { recordWrong(w); D.missed.add(w.id); commitStats(); }
+    D.stage = 'fix'; D.tries++; D.lastVal = val;
+    card.classList.add('bad'); shake();
+    earFixFeedback(); earActions(); earSave();
+    const first = diffAnswer(val, w.word).find(x => x.t !== 'eq');
+    inp.focus({preventScroll:true});
+    if (first) { try { inp.setSelectionRange(first.ai, first.t === 'bad' ? first.ai + 1 : first.ai); } catch(e){} }
+    speak(w.word);
+  }
+}
+function earDone(){
+  dictStop(); D.phase = 'earDone';
+  if (!D.temp) earClear();   // круг пройден — запоминать больше нечего
+  renderRoundDone(D.firstTry, D.total, D.missed, ids => earStart(ids), () => earResumable() ? dictReset() : earStart());
+}
+
+/* ---------- Подрежим Б: «Экзамен на время» ---------- */
+const EXAM_PRESETS = [10, 15, 20, 50];
+const EXAM_PAUSE = 3000, EXAM_TIME = 10000, RING_C = 2 * Math.PI * 44;
+
+function examSetupScreen(){
+  const n = pool().length;
+  const custom = settings.examCustom || !EXAM_PRESETS.includes(settings.examCount);
+  card.innerHTML = `<div class="empty exam-setup">
+    <h3>Экзамен на время</h3>
+    <p>Как в школе: робот произносит слово два раза с паузой 3 секунды, затем даётся 10 секунд, чтобы его записать. Ошибки покажем в конце диктанта.</p>
+    <div class="setup-label" id="cntLabel">Сколько слов в диктанте?</div>
+    <div class="chips" role="group" aria-labelledby="cntLabel">
+      ${EXAM_PRESETS.map(v => `<button class="chip" type="button" data-n="${v}" aria-pressed="${!custom && settings.examCount === v}">${v}</button>`).join('')}
+      <button class="chip" type="button" data-n="custom" aria-pressed="${custom}">Свой вариант</button>
+    </div>
+    <div class="custom-row" id="customRow" ${custom ? '' : 'hidden'}>
+      <label for="customN">Количество слов</label>
+      <input class="input" id="customN" type="number" inputmode="numeric" min="1" max="200" step="1" value="${settings.examCount}">
+    </div>
+    <div class="setup-note" id="examNote"></div>
+    ${voiceNote()}
+    <button class="btn primary big" type="button" data-start>Начать диктант</button></div>`;
+  const note = $('#examNote'), startBtn = $('[data-start]'), customN = $('#customN'), customRow = $('#customRow');
+  const upd = () => {
+    const c = settings.examCount, ok = Number.isInteger(c) && c >= 1 && c <= 200;
+    startBtn.disabled = !ok;
+    const flt = onlyErrors.checked ? ' с ошибками' : '';
+    note.textContent = !ok ? 'Введите число от 1 до 200.'
+      : c > n ? `В словаре сейчас ${n} ${plural(n,'слово','слова','слов')}${flt} — в диктанте ${plural(n,'будет','будут','будет')} ${n}. Добавьте слова, чтобы писать больше.`
+      : `Слова выбираются случайно из ${n}${flt}.`;
+    note.classList.toggle('warn', !ok);
+  };
+  card.querySelectorAll('.chip').forEach(ch => ch.onclick = () => {
+    const isCustom = ch.dataset.n === 'custom';
+    settings.examCustom = isCustom;
+    if (!isCustom) settings.examCount = +ch.dataset.n;
+    else { const v = parseInt(customN.value, 10); settings.examCount = Number.isInteger(v) ? v : 0; }
+    card.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === ch));
+    customRow.hidden = !isCustom;
+    if (settings.examCount >= 1 && settings.examCount <= 200) persist();
+    upd();
+    if (isCustom) { customN.focus(); customN.select(); }
+  });
+  customN.addEventListener('input', () => {
+    const raw = customN.value.trim(), v = /^\d+$/.test(raw) ? parseInt(raw, 10) : 0;
+    settings.examCount = v;
+    if (v >= 1 && v <= 200) persist();
+    upd();
+  });
+  customN.addEventListener('keydown', e => { if (e.key === 'Enter' && !startBtn.disabled) { e.preventDefault(); examStart(); } });
+  startBtn.onclick = examStart;
+  upd();
+}
+
+function examStart(){
+  dictStop(); trainVersion = version;
+  const ids = shuffle(pool().map(w => w.id)).slice(0, Math.max(1, settings.examCount));
+  if (!ids.length) return renderEmpty();
+  Object.assign(D, { phase:'exam', list: ids, idx:0, answers:[] });
+  card.className = 'card';
+  card.innerHTML = `
+    <div class="card-top"><span id="dLeft"></span><span>Экзамен</span></div>
+    <div class="ring" id="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="44"/><circle class="arc" id="ringArc" cx="50" cy="50" r="44" transform="rotate(-90 50 50)"/></svg><div class="ring-c" id="ringC"></div></div>
+    <div class="dict-status" id="dStatus" aria-live="polite"></div>
+    ${DICT_INPUT('next')}
+    <div class="card-actions">
+      <button class="btn big" type="button" data-repeat disabled>${ICON_SPEAKER}Повторить слово</button>
+      <button class="btn primary big" type="button" data-next>Дальше</button>
+    </div>
+    <div class="kbd-tip">Enter — сохранить слово и перейти к следующему · проверка в конце диктанта</div>`;
+  $('#ringArc').style.strokeDasharray = RING_C;
+  $('#dictInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); examCommit(true); } });
+  $('[data-next]').onclick = () => examCommit(true);
+  $('[data-repeat]').onclick = () => {
+    const w = byId(D.list[D.idx]); if (!w || D.step !== 'timer') return;
+    speak(w.word); $('#dictInput').focus({preventScroll:true});
+  };
+  examWord();
+}
+function examStep(step){
+  D.step = step;
+  const ring = $('#ring'), c = $('#ringC'), st = $('#dStatus'), rep = $('[data-repeat]');
+  if (!ring) return;
+  ring.className = 'ring ' + step;
+  rep.disabled = step !== 'timer';
+  if (step !== 'timer') $('#ringArc').style.strokeDashoffset = 0;
+  if (step === 'say1') { c.innerHTML = ICON_SPEAKER; st.textContent = 'Слушайте: слово звучит первый раз'; }
+  else if (step === 'pause') { c.innerHTML = '<span class="dots">…</span>'; st.textContent = 'Пауза 3 секунды'; }
+  else if (step === 'say2') { c.innerHTML = ICON_SPEAKER; st.textContent = 'Слушайте: слово звучит второй раз'; }
+  else { c.textContent = '10'; st.textContent = 'Пишите слово — время идёт'; }
+}
+function examWord(){
+  const w = byId(D.list[D.idx]);
+  if (!w) { D.answers.push(''); D.idx++; return D.idx < D.list.length ? examWord() : examFinish(); }
+  const tok = ++D.seq; D.wordStart = Date.now();
+  $('#dLeft').textContent = `Слово ${D.idx + 1} из ${D.list.length}`;
+  setProgress(D.idx, D.list.length);
+  const inp = $('#dictInput'); inp.value = ''; inp.focus({preventScroll:true});
+  examStep('say1');
+  speak(w.word, () => {                               // 1-й раз
+    if (tok !== D.seq) return;
+    examStep('pause');
+    D.t = setTimeout(() => {                          // пауза 3 секунды
+      if (tok !== D.seq) return;
+      examStep('say2');
+      speak(w.word, () => { if (tok === D.seq) examTimer(tok); });   // 2-й раз → таймер
+    }, EXAM_PAUSE);
+  });
+}
+function examTimer(tok){
+  examStep('timer');
+  D.deadline = Date.now() + EXAM_TIME;
+  const arc = $('#ringArc'), c = $('#ringC'), ring = $('#ring');
+  const tick = () => {
+    if (tok !== D.seq || D.phase !== 'exam') { clearInterval(D.iv); return; }
+    const left = Math.max(0, D.deadline - Date.now());
+    const sec = Math.ceil(left / 1000);
+    arc.style.strokeDashoffset = RING_C * (1 - left / EXAM_TIME);
+    c.textContent = sec;
+    ring.classList.toggle('hurry', sec <= 3);
+    if (left <= 0) examCommit(false);                 // время вышло — слово сохраняется само
+  };
+  clearInterval(D.iv); D.iv = setInterval(tick, 100); tick();
+}
+function examCommit(byUser){
+  if (D.phase !== 'exam') return;
+  if (byUser && Date.now() - D.wordStart < 500) return;   // защита от двойного Enter
+  clearInterval(D.iv); clearTimeout(D.t); stopSpeech(); D.seq++;
+  D.answers.push(cleanAns($('#dictInput').value));
+  D.idx++;
+  D.idx < D.list.length ? examWord() : examFinish();
+}
+function gradeOf(pct){ return pct >= 100 ? 5 : pct >= 85 ? 4 : pct >= 70 ? 3 : 2; }
+function examFinish(){
+  dictStop();
+  const rows = D.list.map((id, i) => { const w = byId(id), a = D.answers[i] || ''; return w ? { w, a, ok: sameWord(a, w.word) } : null; }).filter(Boolean);
+  rows.forEach(r => r.ok ? recordRight(r.w) : recordWrong(r.w));
+  commitStats();
+  D.phase = 'result'; D.rows = rows;
+  const total = rows.length, right = rows.filter(r => r.ok).length;
+  const pct = total ? Math.round(right / total * 100) : 0, grade = gradeOf(total ? right / total * 100 : 0);
+  const missed = rows.filter(r => !r.ok).map(r => r.w.id);
+  card.className = 'card'; setProgress(1, 1);
+  card.innerHTML = `<div class="results">
+    <div class="grade g${grade}" id="examGrade">
+      <div class="gnum" aria-label="Оценка ${grade}">${grade}</div>
+      <div><div class="gt">Оценка за диктант</div><div class="gp">${right} из ${total} верно · ${pct}%</div></div>
+    </div>
+    <div class="tbl-wrap"><table class="res">
+      <thead><tr><th>№</th><th>Твой ответ</th><th>Правильно</th></tr></thead>
+      <tbody>${rows.map((r, i) => `<tr class="${r.ok ? 'good' : 'bad'}"><td class="n">${i + 1}</td><td class="yours">${r.ok ? esc(r.a) : diffHTML(diffAnswer(r.a, r.w.word))}</td><td class="right">${hlHTML(r.w.word, r.w.hidden)}</td></tr>`).join('')}</tbody>
+    </table></div>
+    <div class="card-actions">
+      ${missed.length ? '<button class="btn primary big" type="button" data-fix>Работа над ошибками</button>' : ''}
+      <button class="btn ${missed.length ? '' : 'primary'} big" type="button" data-new>Новый диктант</button>
+    </div>
+    <div class="kbd-tip">Оценка: 5 — без ошибок, 4 — от 85% верных слов, 3 — от 70%, 2 — меньше 70%.</div>
+  </div>`;
+  $('[data-fix]')?.addEventListener('click', () => { settings.sub = 'ear'; persist(); syncModeUI(); earStart(missed); });
+  $('[data-new]').addEventListener('click', () => dictReset());
+  card.scrollIntoView({ block:'nearest' });
+}
+
+/* =========================================================
+   КОНСТРУКТОР СЛОВ
+   ========================================================= */
+const wordInput = document.getElementById('wordInput');
+const hintInput = document.getElementById('hintInput');
+const tilesEl = document.getElementById('tiles');
+const previewEl = document.getElementById('preview');
+const ctorMsg = document.getElementById('ctorMsg');
+const saveBtn = document.getElementById('saveBtn');
+const cancelEditBtn = document.getElementById('cancelEditBtn');
+let cWord = '', cSel = new Set(), editingId = null;
+
+function setMsg(text, kind){ ctorMsg.textContent = text; ctorMsg.className = 'msg ' + (kind||''); }
+
+wordInput.addEventListener('input', () => {
+  let raw = wordInput.value.replace(/[^а-яёa-z\- ]/gi, '');
+  const caps = [];
+  [...raw].forEach((c,i) => { if (LETTER.test(c) && c !== c.toLowerCase()) caps.push(i); });
+  const next = raw.toLowerCase();
+  // сохраняем выбор при редактировании слова (общий префикс/суффикс)
+  const a = [...cWord], b = [...next];
+  let p = 0; while (p < a.length && p < b.length && a[p] === b[p]) p++;
+  let s = 0; while (s < a.length-p && s < b.length-p && a[a.length-1-s] === b[b.length-1-s]) s++;
+  const delta = b.length - a.length;
+  const sel = new Set();
+  cSel.forEach(i => { if (i < p) sel.add(i); else if (i >= a.length - s) sel.add(i + delta); });
+  caps.forEach(i => sel.add(i));
+  cWord = next; cSel = new Set([...sel].filter(i => LETTER.test(b[i] || '')));
+  if (wordInput.value !== next) {
+    const pos = wordInput.selectionStart;
+    wordInput.value = next;
+    try { wordInput.setSelectionRange(pos, pos); } catch(e){}
+  }
+  setMsg('');
+  renderTiles();
+});
+wordInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const t = tilesEl.querySelector('.tile:not(.nonletter)'); t && t.focus(); } });
+hintInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveWord(); } });
+
+function renderTiles(){
+  const chars = [...cWord];
+  if (!chars.length) { tilesEl.innerHTML = '<span class="placeholder">Здесь появятся буквы слова</span>'; previewEl.innerHTML = ''; return; }
+  tilesEl.innerHTML = chars.map((c,i) => LETTER.test(c)
+    ? `<button type="button" class="tile" data-i="${i}" aria-pressed="${cSel.has(i)}" aria-label="Буква ${esc(c)}, ${i+1}-я">${esc(c)}</button>`
+    : `<span class="tile nonletter" aria-hidden="true">${c === ' ' ? '␣' : esc(c)}</span>`).join('');
+  renderPreview();
+}
+tilesEl.addEventListener('click', e => {
+  const t = e.target.closest('.tile[data-i]'); if (!t) return;
+  const i = +t.dataset.i;
+  cSel.has(i) ? cSel.delete(i) : cSel.add(i);
+  t.setAttribute('aria-pressed', cSel.has(i));
+  setMsg('');
+  renderPreview();
+});
+function renderPreview(){
+  previewEl.innerHTML = cSel.size
+    ? `В тренировке: <span class="pv">${maskText(cWord, [...cSel])}</span>`
+    : 'Выберите хотя бы одну букву, которую нужно запомнить.';
+}
+
+function resetCtor(){
+  cWord = ''; cSel = new Set(); editingId = null;
+  wordInput.value = ''; hintInput.value = '';
+  ctorFolder = settings.addFolder;
+  if (folderById(ctorFolder)) wordFolderSel.value = ctorFolder;
+  document.getElementById('ctorTitle').textContent = 'Новое слово';
+  saveBtn.textContent = 'Сохранить слово';
+  cancelEditBtn.hidden = true;
+  renderTiles();
+}
+
+function saveWord(){
+  const word = cWord.trim().replace(/\s+/g,' ');
+  if (!word || ![...word].some(c => LETTER.test(c))) { setMsg('Введите слово.', 'err'); wordInput.focus(); return; }
+  if (word !== cWord) { // убрали пробелы по краям — пересчитать индексы
+    const off = cWord.length - cWord.trimStart().length;
+    cSel = new Set([...cSel].map(i => i - off).filter(i => i >= 0 && i < word.length));
+  }
+  if (!cSel.size) { setMsg('Нажмите хотя бы на одну трудную букву.', 'err'); return; }
+  const folder = folderById(ctorFolder) ? ctorFolder : settings.addFolder;
+  const fname = folderName(folder);
+  const dup = db.words.find(w => w.word === word && w.folder === folder && w.id !== editingId);
+  if (dup) { setMsg(`Слово «${word}» уже есть в папке «${fname}».`, 'err'); return; }
+  const hint = hintInput.value.trim();
+  if (editingId) {
+    const w = byId(editingId);
+    if (w) {
+      const changed = w.word !== word || w.hidden.join() !== [...cSel].sort((a,b)=>a-b).join();
+      w.word = word; w.hidden = [...cSel].sort((a,b)=>a-b); w.hint = hint;
+      if (w.folder !== folder) { w.folder = folder; delete w.base; }   // перенесённое слово становится личным
+      if (changed) { w.streak = 0; }
+    }
+    toast(`Слово «${word}» обновлено · папка «${fname}»`);
+  } else {
+    db.words.unshift(makeWord(word, cSel, hint, folder));
+    toast(`Слово «${word}» добавлено в «${fname}»`);
+  }
+  save();
+  resetCtor();
+  renderFolderSelects();
+  renderList();
+  setMsg(`Сохранено в папку «${fname}». Можно вводить следующее слово.`, 'ok');
+  wordInput.focus();
+}
+saveBtn.onclick = saveWord;
+wordFolderSel.onchange = () => {
+  if (wordFolderSel.value === NEW_OPT) {
+    wordFolderSel.value = ctorFolder;
+    askNewFolder(id => { ctorFolder = id; if (!editingId) settings.addFolder = id; persist(); });
+    return;
+  }
+  ctorFolder = wordFolderSel.value;
+  if (!editingId) { settings.addFolder = ctorFolder; persist(); }
+  setMsg('');
+};
+listFolderSel.onchange = () => {
+  settings.listFolder = listFolderSel.value;
+  if (settings.listFolder !== 'all' && !editingId) { ctorFolder = settings.addFolder = settings.listFolder; }
+  persist(); renderFolderSelects(); renderList();
+};
+cancelEditBtn.onclick = () => { resetCtor(); renderList(); setMsg(''); };
+
+function startEdit(id){
+  const w = byId(id); if (!w) return;
+  editingId = id; cWord = w.word; cSel = new Set(w.hidden);
+  wordInput.value = w.word; hintInput.value = w.hint;
+  ctorFolder = w.folder; renderFolderSelects();
+  document.getElementById('ctorTitle').textContent = 'Редактирование слова';
+  saveBtn.textContent = 'Сохранить изменения';
+  cancelEditBtn.hidden = false;
+  setMsg('');
+  renderTiles(); renderList();
+  views.words.scrollIntoView({behavior:'smooth', block:'start'});
+  wordInput.focus({preventScroll:true});
+}
+
+/* ---------- Список слов ---------- */
+const listEl = document.getElementById('wordList');
+const searchEl = document.getElementById('search');
+searchEl.addEventListener('input', renderList);
+const ICON_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+const ICON_DEL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>';
+
+function renderList(){
+  const scope = settings.listFolder, all = scope === 'all';
+  const q = searchEl.value.trim().toLowerCase();
+  let scoped = wordsIn(scope);
+  if (all) {   // во «Всех папках» слова идут по порядку папок
+    const order = new Map(folderList().map((f, i) => [f.id, i]));
+    scoped = scoped.map((w, i) => [w, i]).sort((a, b) => ((order.get(a[0].folder) ?? 999) - (order.get(b[0].folder) ?? 999)) || a[1] - b[1]).map(x => x[0]);
+  }
+  const items = scoped.filter(w => !q || w.word.includes(q));
+  const n = scoped.length;
+  const f = folderById(scope);
+  document.getElementById('countLabel').textContent = `${all ? 'Все папки' : folderName(scope)}${f && f.system ? ' (школьная)' : ''} · ${n} ${plural(n,'слово','слова','слов')} · изучено ${scoped.filter(isLearned).length}`;
+  if (!items.length) {
+    listEl.innerHTML = `<li class="sub" style="padding:12px 4px">${n ? 'Ничего не найдено.' : all ? 'Словарь пуст — добавьте первое слово выше или загрузите список.' : 'В этой папке пока нет слов — добавьте первое слово выше или загрузите список.'}</li>`;
+    return;
+  }
+  listEl.innerHTML = items.map(w => {
+    const tries = w.c + w.w;
+    return `<li class="wi${w.id===editingId?' editing':''}" data-id="${w.id}">
+      <div class="main">
+        <div class="wd-hl">${hlHTML(w.word, w.hidden)}</div>
+        <div class="meta">
+          ${all ? `<span class="badge folder">${esc(folderName(w.folder))}</span>` : ''}
+          ${w.hint ? `<span>${esc(w.hint)}</span>` : ''}
+          ${isLearned(w) ? '<span class="badge learned">изучено</span>' : ''}
+          ${hasErrors(w) ? `<span class="badge errors">ошибок: ${w.w}</span>` : ''}
+          ${tries ? `<span>верно ${w.c} из ${tries}</span>` : '<span>ещё не тренировалось</span>'}
+        </div>
+      </div>
+      <button class="icon-btn" type="button" data-edit aria-label="Редактировать «${esc(w.word)}»" title="Редактировать">${ICON_EDIT}</button>
+      <button class="icon-btn del" type="button" data-del aria-label="Удалить «${esc(w.word)}»" title="Удалить">${ICON_DEL}</button>
+    </li>`;
+  }).join('');
+}
+listEl.addEventListener('click', e => {
+  const li = e.target.closest('.wi'); if (!li) return;
+  const id = li.dataset.id;
+  if (e.target.closest('[data-edit]')) startEdit(id);
+  else if (e.target.closest('[data-del]')) {
+    const idx = db.words.findIndex(w => w.id === id); if (idx < 0) return;
+    const [removed] = db.words.splice(idx, 1);
+    if (editingId === id) resetCtor();
+    save(); renderFolderSelects(); renderList();
+    toast(`Слово «${removed.word}» удалено`, 'Отменить', () => {
+      if (!folderById(removed.folder)) removed.folder = settings.addFolder;
+      db.words.splice(Math.min(idx, db.words.length), 0, removed); save(); renderFolderSelects(); renderList();
+    });
+  }
+});
+
+/* ---------- Импорт списком ---------- */
+function parseBulk(text, folder){
+  const ok = [], bad = [], dup = [];
+  const seen = new Set(wordsIn(folder).map(w => w.word));
+  text.split(/\r?\n/).forEach(line => {
+    line = line.trim(); if (!line) return;
+    let [wpart, ...rest] = line.split(/\s+[—–-]\s+|\s*\|\s*|\t/);
+    let hint = rest.join(' — ').trim();
+    wpart = (wpart || '').trim().replace(/^[\d.)\s]+/, '').replace(/[.,;:!?]+$/, '');
+    if (!/^[а-яёa-z]+(?:[- ][а-яёa-z]+)*$/i.test(wpart)) { bad.push(line); return; }
+    const p = parseMarked(wpart);
+    if (!p.hidden.length || p.hidden.length === [...p.word].filter(c => LETTER.test(c)).length) { bad.push(line); return; }
+    if (seen.has(p.word)) { dup.push(p.word); return; }
+    seen.add(p.word);
+    ok.push({ ...p, hint });
+  });
+  return { ok, bad, dup };
+}
+document.getElementById('bulkBtn').onclick = () => {
+  openDialog(`
+    <h3>Импорт списком</h3>
+    <p>Вставьте слова столбиком — по одному в строке. Трудные буквы пишите <b>заглавными</b>, после тире можно добавить подсказку.</p>
+    <div class="example">вИнегрет<br>прИвИлегия — при-ви-<br>аККомпанемент</div>
+    <label class="field" for="bulkFolder">Папка</label>
+    <select class="input select" id="bulkFolder">${folderOptionsHTML()}</select>
+    <label class="field" for="bulkText">Список слов</label>
+    <textarea class="input" id="bulkText" spellcheck="false" autocapitalize="off" placeholder="вИнегрет&#10;прИвИлегия&#10;аККомпанемент"></textarea>
+    <div class="msg" id="bulkMsg"></div>
+    <div class="acts"><button class="btn" data-x>Отмена</button><button class="btn primary" data-ok disabled>Добавить</button></div>`, b => {
+    const ta = b.querySelector('#bulkText'), msg = b.querySelector('#bulkMsg'), okBtn = b.querySelector('[data-ok]'), fsel = b.querySelector('#bulkFolder');
+    fsel.value = folderById(ctorFolder) ? ctorFolder : settings.addFolder;
+    const upd = () => {
+      const r = parseBulk(ta.value, fsel.value);
+      okBtn.disabled = !r.ok.length;
+      okBtn.textContent = r.ok.length ? `Добавить ${r.ok.length} ${plural(r.ok.length,'слово','слова','слов')}` : 'Добавить';
+      const parts = [];
+      if (r.ok.length) parts.push(`Распознано: ${r.ok.length}`);
+      if (r.dup.length) parts.push(`уже в этой папке: ${r.dup.join(', ')}`);
+      if (r.bad.length) parts.push(`без заглавных букв или с ошибкой: ${r.bad.slice(0,5).join(', ')}${r.bad.length>5?'…':''}`);
+      msg.textContent = parts.join(' · ');
+      msg.className = 'msg ' + (r.bad.length && !r.ok.length ? 'err' : r.ok.length ? 'ok' : '');
+    };
+    ta.addEventListener('input', upd);
+    fsel.addEventListener('change', upd);
+    b.querySelector('[data-x]').onclick = closeDialog;
+    okBtn.onclick = () => {
+      const folder = fsel.value;
+      const r = parseBulk(ta.value, folder);
+      r.ok.reverse().forEach(p => db.words.unshift(makeWord(p.word, p.hidden, p.hint, folder)));
+      save(); renderFolderSelects(); renderList(); closeDialog();
+      toast(`Добавлено ${r.ok.length} ${plural(r.ok.length,'слово','слова','слов')} в «${folderName(folder)}»`);
+    };
+    ta.focus();
+  });
+};
+
+/* ---------- Экспорт / импорт JSON ---------- */
+document.getElementById('exportBtn').onclick = () => {
+  const data = { app:'slovarik', version:2, exported:new Date().toISOString(), folders:db.folders, words:db.words, stats:db.stats, seeded:db.seeded };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const d = new Date();
+  a.href = url; a.download = `slovarik-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  toast(`Сохранено ${db.words.length} ${plural(db.words.length,'слово','слова','слов')} и ${db.folders.length} ${plural(db.folders.length,'папка','папки','папок')} в файл`);
+};
+const fileInput = document.getElementById('fileInput');
+document.getElementById('importJsonBtn').onclick = () => { fileInput.value = ''; fileInput.click(); };
+fileInput.onchange = () => {
+  const f = fileInput.files[0]; if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    let data;
+    try { data = JSON.parse(reader.result); } catch(e) { toast('Не удалось прочитать файл: это не JSON'); return; }
+    const arr = Array.isArray(data) ? data : data?.words;
+    const words = Array.isArray(arr) ? arr.map(sanitize).filter(Boolean) : [];
+    if (!words.length) { toast('В файле не найдено слов'); return; }
+    let fileFolders = null;
+    if (!Array.isArray(data) && Array.isArray(data.folders)) {
+      const seenF = new Set();
+      fileFolders = data.folders.map(sanitizeFolder).filter(x => x && !seenF.has(x.id) && seenF.add(x.id));
+    }
+    // План добавления: папки из файла сопоставляем с имеющимися по id или названию, недостающие создаём
+    const map = new Map(), addFolders = [];
+    (fileFolders || []).forEach(ff => {
+      const ex = folderById(ff.id) || db.folders.find(x => sameName(x.name, ff.name));
+      if (ex) { map.set(ff.id, ex.id); return; }
+      const nf = { id: ff.id, name: ff.name }; if (ff.system) nf.system = true;
+      addFolders.push(nf); map.set(ff.id, nf.id);
+    });
+    const myFolder = folderById(MY_ID) || db.folders.find(x => sameName(x.name, MY_NAME));
+    const fallback = myFolder ? myFolder.id : MY_ID;
+    const taken = new Set(db.words.map(w => w.folder + '\u0001' + w.word));
+    const fresh = [];
+    words.forEach(w => {
+      const to = map.get(w.folder) || fallback;
+      const key = to + '\u0001' + w.word;
+      if (taken.has(key)) return;
+      taken.add(key);
+      const nw = { ...w, id: uid(), folder: to };
+      if (!(w.base && to === w.folder && BASE_IDS.includes(to))) delete nw.base;
+      fresh.push(nw);
+    });
+    const nf = fileFolders ? fileFolders.length : 0;
+    openDialog(`<h3>Импорт из файла</h3><p>В файле ${words.length} ${plural(words.length,'слово','слова','слов')}${nf ? ` в ${nf} ${plural(nf,'папке','папках','папках')}` : ''}, из них новых — ${fresh.length}. Как загрузить?</p>
+      <p>«Добавить новые» сохранит ваш словарь и допишет недостающие слова и папки. «Заменить словарь» удалит текущие папки и слова и загрузит всё из файла.</p>
+      <div class="acts"><button class="btn" data-x>Отмена</button><button class="btn" data-merge ${fresh.length?'':'disabled'}>Добавить новые</button><button class="btn primary" data-replace>Заменить словарь</button></div>`, b => {
+      b.querySelector('[data-x]').onclick = closeDialog;
+      b.querySelector('[data-merge]').onclick = () => {
+        db.folders.push(...addFolders);
+        if (fresh.some(w => w.folder === MY_ID) && !folderById(MY_ID)) db.folders.unshift({ id: MY_ID, name: uniqueFolderName(MY_NAME) });
+        db.words.push(...fresh);
+        ensureIntegrity(); save(); renderFolderSelects(); renderList(); closeDialog();
+        toast(`Добавлено ${fresh.length} ${plural(fresh.length,'слово','слова','слов')}`);
+      };
+      b.querySelector('[data-replace]').onclick = () => {
+        let folders, ws;
+        if (fileFolders) {
+          folders = fileFolders;
+          ws = words;
+        } else {
+          // файл старой версии без папок: его слова — в «Мои слова», школьные папки добавятся заново
+          folders = [{ id: MY_ID, name: MY_NAME }];
+          ws = words.map(w => { const o = { ...w, folder: MY_ID }; delete o.base; return o; });
+        }
+        const seenW = new Set();
+        ws = ws.filter(w => { const k = w.folder + '\u0001' + w.word; return !seenW.has(k) && seenW.add(k); });
+        const seeded = fileFolders ? (Array.isArray(data.seeded) ? data.seeded.filter(x => typeof x === 'string') : BASE_IDS.slice()) : [];
+        db = { folders, words: ws, stats: normStats(data.stats), seeded };
+        earSaved = null; ctorFolder = null;
+        ensureIntegrity(); resetCtor(); save(); renderFolderSelects(); renderList(); closeDialog(); toast('Словарь загружен из файла');
+      };
+    });
+  };
+  reader.readAsText(f);
+};
+
+document.getElementById('resetStatsBtn').onclick = () => confirmDialog('Сбросить статистику?', 'Во всех папках слова останутся, но счётчики ответов, ошибки, прогресс и показатель «Последние 100» обнулятся.', 'Сбросить', () => {
+  db.stats = normStats(null);
+  db.words.forEach(w => { w.c = 0; w.w = 0; w.streak = 0; });
+  save(); renderList(); updateStats(); toast('Статистика сброшена');
+});
+// «Вернуть стартовый набор»: восстанавливает только школьные папки из words-base.js
+function restoreBase(){
+  BASE_FOLDERS.forEach(bf => {
+    const f = folderById(bf.id);
+    if (f) { f.name = bf.name; f.system = true; }
+    else db.folders.push({ id: bf.id, name: bf.name, system: true });
+    db.words = db.words.filter(w => !(w.folder === bf.id && w.base));          // убираем изменённые/старые базовые слова
+    const own = new Set(wordsIn(bf.id).map(w => w.word));                      // слова, которые пользователь добавил сам, остаются
+    db.words.push(...markedWords(bf.words, bf.id, true).filter(w => !own.has(w.word)));
+    if (!db.seeded.includes(bf.id)) db.seeded.push(bf.id);
+  });
+  if (earSaved && BASE_IDS.includes(earSaved.folder)) earSaved = null;
+  if (editingId && !byId(editingId)) resetCtor();
+}
+document.getElementById('resetAllBtn').onclick = () => {
+  if (!BASE_FOLDERS.length) { toast('Не найден файл words-base.js — положите его рядом с index.html'); return; }
+  const names = BASE_FOLDERS.map(f => `«${f.name}»`).join(', ');
+  confirmDialog('Вернуть стартовый набор?', `Школьные папки ${names} вернутся к исходному виду: удалённые слова появятся снова, изменения в словах и их статистика сбросятся. Личные папки и слова, которые вы сами добавили в школьные папки, не изменятся.`, 'Вернуть', () => {
+    restoreBase();
+    save(); renderFolderSelects(); renderList(); updateStats();
+    toast('Школьные папки восстановлены');
+  });
+};
+
+/* ---------- Старт ---------- */
+store.get(KEY); // проверка доступности хранилища
+if (ensureIntegrity() || !store.get(KEY)) save();
+if (!storageOK) document.getElementById('storageBanner').hidden = false;
+if (!BASE) document.getElementById('baseBanner').hidden = false;
+renderFolderSelects();
+renderTiles();
+appReady = true;
+resetTrain();
+checkShareHash();
+if (migrated > 0) setTimeout(() => toast(`Ваши слова (${migrated}) перенесены в папку «${MY_NAME}» вместе со статистикой`), 300);
+})();
+</script>
+</body>
+</html>
