@@ -31,7 +31,7 @@
   }
 }
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:76px}
 body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.5;min-height:100dvh}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -215,6 +215,37 @@ select.input option,select.input optgroup{background:var(--surface);color:var(--
 .note.warn{background:color-mix(in srgb,var(--hl) 16%,transparent);color:var(--text)}
 .share-preview{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 4px;font-family:var(--word);font-size:1.15rem;max-height:180px;overflow:auto}
 
+/* iPhone: без автоприближения при фокусе и без «уезжания» страницы */
+@media (pointer:coarse){
+  input,select,textarea,.input,.share-link .input{font-size:max(16px,1em)}
+  .dict-input::placeholder{font-size:16px}
+  #card{overflow-anchor:none}
+  html.kb main{padding-bottom:75vh}
+}
+
+/* Приветствие */
+.ob-steps{display:flex;gap:6px;margin:2px 0 14px}
+.ob-steps i{flex:1;height:5px;border-radius:3px;background:var(--surface-2)}
+.ob-steps i.on{background:var(--primary)}
+.ob-kicker{font-size:.8rem;font-weight:700;color:var(--primary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.ob-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;max-height:min(46vh,360px);overflow:auto;padding:2px}
+.ob-opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 14px;border-radius:14px;border:2px solid var(--border);background:var(--surface-2);color:var(--text);font:inherit;cursor:pointer;min-height:56px}
+.ob-opt:hover{border-color:var(--border-strong)}
+.ob-opt[aria-checked="true"]{border-color:var(--primary);background:var(--primary-soft)}
+.ob-opt:focus-visible{outline:3px solid var(--primary-soft);outline-offset:2px}
+.ob-opt b{font-size:1rem}
+.ob-opt small{color:var(--muted);font-size:.85rem;line-height:1.35}
+.ob-grid.modes{grid-template-columns:1fr;max-height:none}
+.ob-grid.modes .ob-opt{flex-direction:row;align-items:center;gap:12px}
+.ob-grid.modes .ob-ico{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--surface);color:var(--primary)}
+.ob-grid.modes .ob-ico svg{width:22px;height:22px}
+.ob-tiles{margin-top:8px}
+.ob-tiles .tile{width:44px;height:52px;font-size:1.45rem}
+.ob-pv{margin-top:8px;color:var(--muted);font-size:.92rem;min-height:1.4em}
+.ob-pv .pv{font-family:var(--word);font-size:1.2rem;color:var(--text);letter-spacing:.08em}
+.dlg .acts .ob-skip{margin-right:auto}
+@media (max-width:560px){.dlg .ob-acts .btn{flex:1 1 0;white-space:nowrap}.dlg .ob-acts [data-back]{flex:0 0 auto;padding-inline:18px}.dlg .ob-acts .ob-skip{order:3;flex:1 1 100%;margin:0}}
+
 /* Constructor */
 .tiles{display:flex;flex-wrap:wrap;gap:8px;min-height:64px;align-items:center;padding:12px;border-radius:14px;background:var(--surface-2);border:1.5px dashed var(--border-strong)}
 .tiles .placeholder{color:var(--faint);font-size:.95rem;padding:0 4px}
@@ -273,6 +304,8 @@ dialog::backdrop{background:rgba(15,17,25,.45)}
   .folderbar .select{flex-basis:100%;max-width:none}
   .folderbar .btn{flex:1 1 auto;padding:10px 12px}
   .share-link{flex-direction:column}
+  .ob-grid{grid-template-columns:1fr 1fr}
+  .ob-grid.modes{grid-template-columns:1fr}
   .scopebar .select{max-width:none}
   .answer .wd{font-size:1.6rem}
   .modebar .seg{width:100%}
@@ -415,6 +448,10 @@ dialog::backdrop{background:rgba(15,17,25,.45)}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M5 21h14"/></svg>
           Импорт из JSON
         </button>
+        <button class="btn" id="welcomeBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg>
+          Показать приветствие
+        </button>
         <button class="btn ghost danger" id="resetStatsBtn" type="button">Сбросить статистику</button>
         <button class="btn ghost danger" id="resetAllBtn" type="button">Вернуть стартовый набор</button>
       </div>
@@ -486,7 +523,8 @@ function normSettings(s){
     examCustom: !!s.examCustom,
     trainFolder: str(s.trainFolder, 'all'),            // папка в «Тренировке»: 'all' или id
     listFolder: str(s.listFolder, 'all'),              // папка в «Моих словах»
-    addFolder: str(s.addFolder, MY_ID)                 // куда добавлять новые слова
+    addFolder: str(s.addFolder, MY_ID),                // куда добавлять новые слова
+    onboarded: !!s.onboarded                           // приветствие уже показано
   };
 }
 // Сохранённое место в «Тренировке на слух»: очередь слов, счётчики круга и папка
@@ -526,6 +564,8 @@ function load(){
       const d = JSON.parse(raw);
       if (d && Array.isArray(d.words)) {
         settings = normSettings(d.settings);
+        // у тех, кто пользовался Словариком до появления приветствия, оно не всплывает само
+        if (!d.settings || d.settings.onboarded === undefined) settings.onboarded = true;
         earSaved = normEar(d.ear);
         const res = {
           folders: [],
@@ -987,6 +1027,131 @@ async function checkShareHash(){
 window.addEventListener('hashchange', checkShareHash);
 
 /* =========================================================
+   ПРИВЕТСТВИЕ — 3 шага при первом запуске
+   ========================================================= */
+const OB_MODES = [
+  { id:'fill', mode:'fill', sub:'ear', title:'Вставь буквы', text:'Слово с пропусками — впишите трудные буквы. Курсор сам переходит к следующему пропуску.',
+    icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="5" height="12" rx="1.5"/><rect x="10" y="6" width="5" height="12" rx="1.5"/><path d="M19 7v10"/></svg>' },
+  { id:'ear', mode:'dict', sub:'ear', title:'Диктант на слух', text:'Робот произносит слово, вы пишете его целиком. Без таймера, ошибку нужно исправить.',
+    icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>' },
+  { id:'exam', mode:'dict', sub:'exam', title:'Экзамен на время', text:'Как в школе: слово звучит дважды, на ответ 10 секунд. В конце — таблица и оценка.',
+    icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>' }
+];
+function openWelcome(){
+  const st = {
+    step: 0,
+    folder: settings.trainFolder === 'all' || folderById(settings.trainFolder) ? settings.trainFolder : 'all',
+    mode: settings.mode === 'fill' ? 'fill' : settings.sub === 'exam' ? 'exam' : 'ear',
+    word: '', sel: new Set(), hint: ''
+  };
+  let finished = false;
+  const targetFolder = () => { const f = folderById(st.folder); return f && !f.system ? f.id : MY_ID; };
+  const finish = addWord => {
+    let added = null;
+    if (addWord) {
+      const fid = targetFolder();
+      if (!folderById(fid)) db.folders.unshift({ id: MY_ID, name: uniqueFolderName(MY_NAME) });
+      added = makeWord(st.word, st.sel, st.hint.trim(), fid);
+      db.words.unshift(added);
+    }
+    const m = OB_MODES.find(x => x.id === st.mode);
+    Object.assign(settings, { trainFolder: st.folder, mode: m.mode, sub: m.sub, onboarded: true });
+    finished = true;
+    save(); closeDialog();
+    renderFolderSelects(); renderList(); showTab('train'); resetTrain(); updateStats();
+    toast(added ? `Слово «${added.word}» добавлено в «${folderName(added.folder)}». Удачной тренировки` : 'Всё готово. Удачной тренировки');
+  };
+  const folderOpts = () => {
+    const opt = (id, name, n, sub) => `<button type="button" class="ob-opt" role="radio" data-f="${esc(id)}" aria-checked="${st.folder === id}"><b>${esc(name)}</b><small>${n} ${plural(n,'слово','слова','слов')}${sub ? ' · ' + sub : ''}</small></button>`;
+    return opt('all', 'Все папки', db.words.length, 'вперемешку') + folderList().map(f => opt(f.id, f.name, wordsIn(f.id).length, f.system ? 'школьная' : 'личная')).join('');
+  };
+  const steps = [
+    () => `<div class="ob-kicker">Шаг 1 из 3</div>
+      <h3>Добро пожаловать в Словарик</h3>
+      <p>Здесь удобно заучивать словарные слова. Сначала выберите, какие слова учить, — папку можно сменить в любой момент вверху «Тренировки».</p>
+      <div class="ob-grid" role="radiogroup" aria-label="Папка">${folderOpts()}</div>`,
+    () => `<div class="ob-kicker">Шаг 2 из 3</div>
+      <h3>Выберите режим</h3>
+      <p>Режимы переключаются над карточкой — начните с любого.</p>
+      <div class="ob-grid modes" role="radiogroup" aria-label="Режим">${OB_MODES.map(m => `<button type="button" class="ob-opt" role="radio" data-m="${m.id}" aria-checked="${st.mode === m.id}"><span class="ob-ico" aria-hidden="true">${m.icon}</span><span><b>${m.title}</b><br><small>${m.text}</small></span></button>`).join('')}</div>`,
+    () => `<div class="ob-kicker">Шаг 3 из 3</div>
+      <h3>Добавьте своё слово</h3>
+      <p>Впишите слово, в котором часто ошибаетесь, и нажмите на трудные буквы — в тренировке они станут пропусками. Слово попадёт в папку «${esc(folderName(targetFolder()) === '—' ? MY_NAME : folderName(targetFolder()))}».</p>
+      <label class="field" for="obWord">Слово</label>
+      <input class="input word-input" id="obWord" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" placeholder="например, винегрет" value="${esc(st.word)}">
+      <div class="tiles ob-tiles" id="obTiles"></div>
+      <div class="ob-pv" id="obPv"></div>
+      <label class="field" for="obHint">Подсказка <span class="sub" style="display:inline">(необязательно)</span></label>
+      <input class="input" id="obHint" type="text" autocomplete="off" maxlength="160" placeholder="проверочное слово или ассоциация" value="${esc(st.hint)}">
+      <div class="msg err" id="obMsg" role="alert"></div>`
+  ];
+  const render = b => {
+    const last = st.step === steps.length - 1;
+    b.innerHTML = `<div class="ob-steps" aria-hidden="true">${steps.map((_, i) => `<i class="${i <= st.step ? 'on' : ''}"></i>`).join('')}</div>
+      ${steps[st.step]()}
+      <div class="acts ob-acts">
+        <button class="btn ghost ob-skip" type="button" data-skip>${last ? 'Пропустить и начать' : 'Пропустить'}</button>
+        ${st.step ? '<button class="btn" type="button" data-back>Назад</button>' : ''}
+        <button class="btn primary" type="button" data-next>${last ? 'Добавить и начать' : 'Далее'}</button>
+      </div>`;
+    b.querySelector('[data-skip]').onclick = () => last ? finish(false) : (settings.onboarded = true, finished = true, persist(), closeDialog());
+    b.querySelector('[data-back]')?.addEventListener('click', () => { st.step--; render(b); });
+    b.querySelectorAll('[role=radio]').forEach(r => r.addEventListener('click', () => {
+      if (r.dataset.f !== undefined) st.folder = r.dataset.f; else st.mode = r.dataset.m;
+      b.querySelectorAll('[role=radio]').forEach(x => x.setAttribute('aria-checked', x === r));
+    }));
+    const next = b.querySelector('[data-next]');
+    if (!last) { next.onclick = () => { st.step++; render(b); }; if (!coarse) next.focus(); return; }
+    const wIn = b.querySelector('#obWord'), hIn = b.querySelector('#obHint'), tl = b.querySelector('#obTiles'), pv = b.querySelector('#obPv'), msg = b.querySelector('#obMsg');
+    const drawTiles = () => {
+      const ch = [...st.word];
+      tl.innerHTML = ch.length ? ch.map((c, i) => LETTER.test(c)
+        ? `<button type="button" class="tile" data-i="${i}" aria-pressed="${st.sel.has(i)}" aria-label="Буква ${esc(c)}, ${i+1}-я">${esc(c)}</button>`
+        : `<span class="tile nonletter" aria-hidden="true">${c === ' ' ? '␣' : esc(c)}</span>`).join('') : '<span class="placeholder">Здесь появятся буквы слова</span>';
+      pv.innerHTML = st.sel.size ? `В тренировке: <span class="pv">${maskText(st.word, [...st.sel])}</span>` : (st.word ? 'Нажмите на буквы, которые нужно запомнить.' : '');
+    };
+    wIn.addEventListener('input', () => {
+      // как в конструкторе: заглавные буквы сразу отмечаются трудными
+      const raw = wIn.value.replace(/\s+/g, ' ').trimStart();
+      const p = parseMarked(raw);
+      const prev = st.word;
+      st.word = p.word;
+      if (p.hidden.length) st.sel = new Set(p.hidden);
+      else if (prev !== st.word) st.sel = new Set([...st.sel].filter(i => i < [...st.word].length && [...prev][i] === [...st.word][i]));
+      if (raw !== raw.toLowerCase()) wIn.value = p.word;
+      msg.textContent = ''; drawTiles();
+    });
+    wIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); tl.querySelector('.tile[data-i]')?.focus(); } });
+    hIn.addEventListener('input', () => { st.hint = hIn.value; });
+    hIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); next.click(); } });
+    tl.addEventListener('click', e => {
+      const t = e.target.closest('.tile[data-i]'); if (!t) return;
+      const i = +t.dataset.i;
+      st.sel.has(i) ? st.sel.delete(i) : st.sel.add(i);
+      msg.textContent = ''; drawTiles();
+      tl.querySelector(`.tile[data-i="${i}"]`)?.focus();
+    });
+    next.onclick = () => {
+      st.word = st.word.trim();
+      if (!st.word || ![...st.word].some(c => LETTER.test(c))) { msg.textContent = 'Впишите слово или нажмите «Пропустить и начать».'; wIn.focus(); return; }
+      if (!st.sel.size) { msg.textContent = 'Нажмите хотя бы на одну трудную букву.'; return; }
+      const fid = targetFolder();
+      if (db.words.some(w => w.folder === fid && w.word === st.word)) { msg.textContent = `Слово «${st.word}» уже есть в папке «${folderName(fid)}» — впишите другое или пропустите шаг.`; return; }
+      finish(true);
+    };
+    drawTiles();
+    if (!coarse) setTimeout(() => wIn.focus(), 30);
+  };
+  openDialog('', b => {
+    render(b);
+    dlg.addEventListener('close', () => {
+      if (!finished) { settings.onboarded = true; persist(); }   // закрыли крестиком/Esc — больше не показываем само
+    }, { once:true });
+  });
+}
+document.getElementById('welcomeBtn').onclick = openWelcome;
+
+/* =========================================================
    ТРЕНИРОВКА — общее
    ========================================================= */
 const card = document.getElementById('card');
@@ -1166,12 +1331,52 @@ function renderCard(){
   focusPending();
 }
 
+/* ---------- Телефоны: карточка не «уезжает» вверх при наборе ----------
+   iPhone Safari при каждом переводе фокуса и изменении высоты карточки
+   подкручивает страницу, чтобы поле было над клавиатурой, — и она понемногу
+   сдвигается. Пока открыта клавиатура, держим верх карточки в одном месте:
+   сразу под шапкой. */
+const coarse = window.matchMedia ? matchMedia('(pointer:coarse)').matches : false;
+const headerEl = document.querySelector('header');
+const isTyping = () => { const a = document.activeElement; return !!a && card.contains(a) && a.matches('input,textarea'); };
+let anchorRaf = 0;
+// клавиатура открыта: видимая область заметно ниже окна (iPhone не меняет innerHeight)
+const keyboardOpen = () => { const vv = window.visualViewport; return !!vv && vv.height < window.innerHeight - 120; };
+function syncKeyboardClass(){
+  // запас прокрутки снизу, чтобы карточку всегда можно было поставить под шапку
+  document.documentElement.classList.toggle('kb', coarse && keyboardOpen() && isTyping());
+}
+function anchorCard(){
+  syncKeyboardClass();
+  if (!coarse || !isTyping() || !keyboardOpen()) return;
+  cancelAnimationFrame(anchorRaf);
+  anchorRaf = requestAnimationFrame(() => {
+    if (!isTyping() || !keyboardOpen()) return;
+    const vv = window.visualViewport;
+    const head = headerEl ? headerEl.getBoundingClientRect().height : 0;
+    const off = vv ? vv.offsetTop : 0;                       // сдвиг видимой области над клавиатурой
+    const delta = card.getBoundingClientRect().top - off - head - 8;
+    if (Math.abs(delta) > 2) window.scrollTo(0, Math.max(0, window.scrollY + delta));
+  });
+}
+function focusField(el){
+  if (!el) return;
+  el.focus({ preventScroll:true });
+  anchorCard();
+}
+if (window.visualViewport) {
+  // клавиатура появилась/скрылась или Safari сдвинул видимую область
+  let vvT = 0;
+  const onVV = () => { syncKeyboardClass(); clearTimeout(vvT); vvT = setTimeout(anchorCard, 60); };
+  visualViewport.addEventListener('resize', onVV);
+}
+
 function slots(){ return [...card.querySelectorAll('.slot')]; }
 const slotPending = x => !x.readOnly && (!x.value || x.classList.contains('wrong'));
 function focusPending(){
   const s = slots();
   const t = s.find(slotPending) || s.filter(x => !x.readOnly).pop();
-  if (t) { t.focus({preventScroll:true}); t.select(); }
+  if (t) { focusField(t); t.select(); }
 }
 
 function bindSlots(){
@@ -1185,15 +1390,15 @@ function bindSlots(){
       el.classList.remove('wrong');
       if (el.value) {
         const next = s.slice(idx+1).find(slotPending) || s.find(slotPending);
-        if (next) { next.focus(); }
+        if (next) { next.focus({preventScroll:true}); }
         // автопроверка — только на первой попытке; после ошибки нужно нажать «Проверить»
         else if (state === 'answer') setTimeout(() => { if (state === 'answer' && el.isConnected && s.every(x => x.value)) check(); }, 160);
       }
     });
     el.addEventListener('keydown', e => {
-      if (e.key === 'Backspace' && !el.value) { const p = editable(idx-1, -1); if (p) { e.preventDefault(); p.value = ''; p.classList.remove('wrong'); p.focus(); } }
-      else if (e.key === 'ArrowLeft') { const p = editable(idx-1, -1); if (p) { e.preventDefault(); p.focus(); } }
-      else if (e.key === 'ArrowRight') { const n = editable(idx+1, 1); if (n) { e.preventDefault(); n.focus(); } }
+      if (e.key === 'Backspace' && !el.value) { const p = editable(idx-1, -1); if (p) { e.preventDefault(); p.value = ''; p.classList.remove('wrong'); p.focus({preventScroll:true}); } }
+      else if (e.key === 'ArrowLeft') { const p = editable(idx-1, -1); if (p) { e.preventDefault(); p.focus({preventScroll:true}); } }
+      else if (e.key === 'ArrowRight') { const n = editable(idx+1, 1); if (n) { e.preventDefault(); n.focus({preventScroll:true}); } }
       else if (e.key === 'Enter') { e.preventDefault(); check(); }
     });
     el.addEventListener('focus', () => el.select());
@@ -1435,7 +1640,7 @@ function earStart(ids, resume){
 function earRepeat(){
   const w = byId(D.queue[0]); if (!w || D.phase !== 'ear' || D.stage === 'correct') return;
   speak(w.word);
-  $('#dictInput')?.focus({preventScroll:true});
+  focusField($('#dictInput'));
 }
 function earActions(){
   const acts = document.getElementById('actions'); if (!acts) return;
@@ -1446,7 +1651,7 @@ function earActions(){
      ${canReveal ? '<button class="btn big" type="button" data-reveal>Показать ответ</button>' : ''}`;
   acts.querySelector('[data-check]')?.addEventListener('click', earCheck);
   acts.querySelector('[data-repeat]')?.addEventListener('click', earRepeat);
-  acts.querySelector('[data-reveal]')?.addEventListener('click', () => { D.revealed = true; earFixFeedback(); earActions(); $('#dictInput').focus({preventScroll:true}); });
+  acts.querySelector('[data-reveal]')?.addEventListener('click', () => { D.revealed = true; earFixFeedback(); earActions(); focusField($('#dictInput')); });
 }
 function earShowWord(){
   const w = byId(D.queue[0]);
@@ -1465,7 +1670,7 @@ function earShowWord(){
   D.resumeFix = null;
   earActions();
   earSave();
-  inp.focus({preventScroll:true});
+  focusField(inp);
   speak(w.word);
 }
 function earFixFeedback(){
@@ -1483,7 +1688,7 @@ function earCheck(){
   const w = byId(D.queue[0]); if (!w) return;
   const inp = $('#dictInput');
   const val = cleanAns(inp.value);
-  if (!val) { inp.value = ''; inp.focus({preventScroll:true}); shake(); return; }
+  if (!val) { inp.value = ''; focusField(inp); shake(); return; }
   inp.value = val;
   if (sameWord(val, w.word)) {
     const fixed = D.stage === 'fix';
@@ -1510,7 +1715,7 @@ function earCheck(){
     card.classList.add('bad'); shake();
     earFixFeedback(); earActions(); earSave();
     const first = diffAnswer(val, w.word).find(x => x.t !== 'eq');
-    inp.focus({preventScroll:true});
+    focusField(inp);
     if (first) { try { inp.setSelectionRange(first.ai, first.t === 'bad' ? first.ai + 1 : first.ai); } catch(e){} }
     speak(w.word);
   }
@@ -1596,7 +1801,7 @@ function examStart(){
   $('[data-next]').onclick = () => examCommit(true);
   $('[data-repeat]').onclick = () => {
     const w = byId(D.list[D.idx]); if (!w || D.step !== 'timer') return;
-    speak(w.word); $('#dictInput').focus({preventScroll:true});
+    speak(w.word); focusField($('#dictInput'));
   };
   examWord();
 }
@@ -1618,7 +1823,7 @@ function examWord(){
   const tok = ++D.seq; D.wordStart = Date.now();
   $('#dLeft').textContent = `Слово ${D.idx + 1} из ${D.list.length}`;
   setProgress(D.idx, D.list.length);
-  const inp = $('#dictInput'); inp.value = ''; inp.focus({preventScroll:true});
+  const inp = $('#dictInput'); inp.value = ''; focusField(inp);
   examStep('say1');
   speak(w.word, () => {                               // 1-й раз
     if (tok !== D.seq) return;
@@ -1681,7 +1886,7 @@ function examFinish(){
   </div>`;
   $('[data-fix]')?.addEventListener('click', () => { settings.sub = 'ear'; persist(); syncModeUI(); earStart(missed); });
   $('[data-new]').addEventListener('click', () => dictReset());
-  card.scrollIntoView({ block:'nearest' });
+  if (!coarse) card.scrollIntoView({ block:'nearest' });
 }
 
 /* =========================================================
@@ -2055,9 +2260,12 @@ renderFolderSelects();
 renderTiles();
 appReady = true;
 resetTrain();
-checkShareHash();
+if (location.hash.startsWith(SHARE_PREFIX)) checkShareHash();   // по ссылке «Поделиться» — сначала импорт папки
+else if (!settings.onboarded) setTimeout(openWelcome, 250);
 if (migrated > 0) setTimeout(() => toast(`Ваши слова (${migrated}) перенесены в папку «${MY_NAME}» вместе со статистикой`), 300);
 })();
 </script>
+<!-- GoatCounter: считает посещения только когда сайт открыт по http(s), а не как файл -->
+<script data-goatcounter="https://slovarnik.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
